@@ -71,9 +71,13 @@ ANTHROPIC_API_KEY="$(echo "$SECRET_JSON" | jq -r '.ANTHROPIC_API_KEY')"
 JWT_SECRET="$(echo "$SECRET_JSON" | jq -r '.JWT_SECRET')"
 # Default to "" so a missing key writes an empty value instead of failing.
 GITHUB_OAUTH_CLIENT_ID="$(echo "$SECRET_JSON" | jq -r '.GITHUB_OAUTH_CLIENT_ID // ""')"
-# Phase 17: Grafana admin password. Read from the same app secret; falls back to
-# "admin" if the key is absent so a fresh deploy still boots (change it via the secret).
-GRAFANA_ADMIN_PASSWORD="$(echo "$SECRET_JSON" | jq -r '.GRAFANA_ADMIN_PASSWORD // "admin"')"
+# Phase 17: Grafana admin password. Read from the same app secret. If the key is
+# absent, use a random one-off password instead of a known default, so a fresh deploy
+# still boots but Grafana is never open (set the key in the secret to log in).
+GRAFANA_ADMIN_PASSWORD="$(echo "$SECRET_JSON" | jq -r '.GRAFANA_ADMIN_PASSWORD // ""')"
+if [ -z "$GRAFANA_ADMIN_PASSWORD" ]; then
+  GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+fi
 # Phase 11 alerts + phase 18b scanner template URL. Each defaults to "" so a missing key
 # writes nothing; the conditional appends below skip empty values entirely.
 RESEND_API_KEY="$(echo "$SECRET_JSON" | jq -r '.RESEND_API_KEY // ""')"
