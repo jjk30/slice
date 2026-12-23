@@ -171,6 +171,22 @@ Only auto-routed-down, non-streaming requests enter the loop. It tries the cheap
 - **What slice sees.** What your tool sends to the model, the same text the provider gets. Per request it logs model, tokens, cost, status, latency, and team, and caches responses for `CACHE_TTL_SECONDS` (3600 by default). Prompt text is not stored. Only if you self-host and set `RAG_STORE_PROMPTS=true` (off by default, and off on sliceapp.dev) does slice keep the first 4,000 characters of each prompt (`prompt_text`, for the RAG index). Eval rows hold scores, not text. No other prompt or answer text is kept.
 - **What slice never touches.** Your repo, your machine, your environment variables. Provider keys are forwarded, never stored. The AWS role makes eleven read calls (`list_buckets`, `get_bucket_acl`, `get_bucket_policy_status`, `get_public_access_block`, `get_bucket_encryption`, `describe_security_groups`, `describe_volumes`, `describe_instances`, `list_users`, `list_attached_user_policies`, `get_cost_and_usage`) and never `get_object` or `list_objects`. It reads settings and the bill, not files or secrets.
 
+### When something breaks
+
+| What breaks | What happens |
+|---|---|
+| Local judge is down, or slower than `LOCAL_JUDGE_TIMEOUT_SECONDS` (2) | The Haiku judge answers instead. |
+| Both judges fail | The verdict is "hard", so the model you asked for answers. No error. |
+| Redis is down | Traffic still flows. **Cache:** every request is a miss and nothing is saved. **Rate limit:** not applied. **Budget cap:** not applied, and spend during the outage is never added to the budget counter. Logging in needs Redis, so it answers 503. |
+| Routing rules can't load | The last known rules stay in use, and slice tries again every `RULES_REFRESH_SECONDS` (30). If none have loaded since startup, no rules apply. |
+| Guardrails, eval scoring, or RAG fail | That step is skipped and the request goes on. |
+| Slice key is missing, wrong, or revoked | 401. A revoked key can work for up to `AUTH_KEY_CACHE_SECONDS` (30) more. |
+| Key store (Postgres) can't be read | 503. A key used in the last 30 seconds still works. If Postgres was already down when the gateway started, every key gets a 401 until the gateway is restarted. |
+| Provider times out | 502. slice waits 10 seconds to connect, then up to 120 seconds with no data. In the agent loop a timeout counts as a failed try, and the next model is tried. A stream that breaks partway just ends early. |
+| The gateway itself is down | Your calls fail. |
+
+The hosted service is one box with no failover, so when it is down, calls through it fail until it is back. To go around it, unset `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_AUTH_TOKEN`, and your tools talk straight to Anthropic again. While Redis is down nothing caps your spend, so keep a spending limit at the provider too.
+
 ### Where it runs
 
 ```
@@ -322,17 +338,76 @@ Run `slice use anthropic` (or `openai`, `curl`, `claude-code`) to print the exac
 
 ### Path 2: self-host
 
-Copy the environment template and bring up the gateway with Postgres and Redis:
+1. **Get what you need.** Docker with Compose, a clone of this repo, your own Anthropic API key, and a GitHub account. Compose runs Postgres and Redis for you.
+
+2. **Create a GitHub OAuth App.** Login uses it, and login is how you get a slice key. In GitHub, go to Settings, Developer settings, OAuth Apps. Set the callback URL to `http://localhost:8080/auth/github/callback` and turn on Device Flow.
+
+3. **Fill in `.env`.**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   | Setting | Needed? | What it does |
+   |---|---|---|
+   | `GITHUB_OAUTH_CLIENT_ID` | Required | Lets `slice login` work. Without it, login answers 503. |
+   | `GITHUB_OAUTH_CLIENT_SECRET`, `JWT_SECRET` | For the dashboard | Browser sign-in needs both. `JWT_SECRET` is any long random string, such as the output of `openssl rand -hex 32`. |
+   | `AGENT_LADDER` | Change it if you only use Anthropic | The template lists Gemini and OpenAI models. Without their keys those tries fail and use up the three attempts, so set it to `claude-haiku-4-5-20251001,claude-sonnet-5`. |
+   | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `NIM_API_KEY` | Optional | Only for the providers you want to use. |
+   | `ANTHROPIC_API_KEY` | Optional, not in the template | Guardrails and eval scoring use it. Without it they are skipped. Normal calls use the key each caller sends. |
+   | `BUDGET_MONTHLY_USD`, `RATE_LIMIT_PER_MIN`, `CACHE_TTL_SECONDS` | Optional | Default to 25, 60, and 3600. |
+   | `RESEND_API_KEY`, `ALERT_EMAIL_TO` | Optional | Email alerts. |
+
+   Leave `DATABASE_URL` and `REDIS_URL` alone. Compose sets them. The local Qwen judge is off by default, and the Haiku judge does the routing.
+
+4. **Start it.**
+
+   ```bash
+   docker compose up --build
+   ```
+
+   The gateway listens on `http://localhost:8080` and applies its own database migrations on startup.
+
+5. **Make your first slice key.** Install the CLI and log in to your own gateway:
+
+   ```bash
+   pip install slice-gateway
+   slice login --base-url http://localhost:8080
+   ```
+
+   Enter the code on the GitHub page it opens. The key and the gateway address are saved to `~/.slice/config.json`, so later `slice` commands use your gateway. If you were logged in to the hosted service, this replaces that login.
+
+6. **Point your tools at it.** This prints the three variables with your address and slice key filled in. Put your own Anthropic key in `ANTHROPIC_API_KEY`.
+
+   ```bash
+   slice use claude-code
+   ```
+
+7. **Check it works.** `slice init` should print "Logged in as" and your GitHub name. Then, with the three variables set, send a request:
+
+   ```bash
+   curl -i http://localhost:8080/v1/messages \
+     -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" \
+     -H "x-api-key: $ANTHROPIC_API_KEY" \
+     -H "anthropic-version: 2023-06-01" \
+     -H "content-type: application/json" \
+     -d '{"model":"claude-sonnet-5","max_tokens":64,"messages":[{"role":"user","content":"hi"}]}'
+   ```
+
+   You should get a 200. Send it again within the hour and the headers should include `x-slice-cache: hit`. Your dashboard is at `http://localhost:8080/dashboard`.
+
+Anyone with a GitHub account can log in to a gateway they can reach, and their OpenAI, Gemini, and NIM calls use your keys. Keep it on a private network. For a quick local try with no login at all, set `AUTH_ENABLED=false` and leave out the `Authorization` header. Never expose a gateway in that mode.
+
+To run it on Kubernetes instead, a kind cluster and kustomize manifests live under [k8s/](k8s/). Create the cluster and the secrets file:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+make -C k8s kind-up kind-load secrets
 ```
 
-The gateway listens on `http://localhost:8080` and applies its own database migrations on startup. To run it on Kubernetes instead, a kind cluster and kustomize manifests live under [k8s/](k8s/):
+Fill in `k8s/secrets.env`, then deploy and open the port:
 
 ```bash
-make -C k8s kind-up kind-load secrets deploy
+make -C k8s deploy port-forward
 ```
 
 ## Providers and formats
