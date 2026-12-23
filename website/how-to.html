@@ -1,833 +1,432 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How to · slice</title>
+<meta charset="utf-8">
+<title>How to set up slice</title>
+<meta name="description" content="Set up slice in nine short steps, from install to uninstall, on Mac, Linux and Windows.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --ink:#1C1815; --paper:#FBF8F1; --paper2:#FFFDF8; --edge:#EFE7D7;
-    --green:#0F6E56; --green-deep:#0B5A46; --red:#C24A44;
-    --muted:#736A5D; --faint:#A79C8B; --dot:#CFC5B2; --rule:#E4DBC9;
-    --display:'Plus Jakarta Sans',system-ui,sans-serif; --body:'Plus Jakarta Sans',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{background:
-    radial-gradient(120% 90% at 82% 4%, #FFFDF8 0%, rgba(255,253,248,0) 52%),
-    radial-gradient(90% 70% at 6% 102%, #F3ECDE 0%, rgba(243,236,222,0) 58%),
-    var(--paper);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  .wrap{max-width:720px;margin:0 auto;padding:0 24px}
-  .wide{max-width:1120px;margin:0 auto;padding:0 32px}
-  a{color:inherit;text-decoration:none}
-  ::selection{background:#C6E3D2}
-  :focus-visible{outline:2.5px solid var(--green);outline-offset:3px;border-radius:4px}
-
-  /* nav */
-  .nav{display:flex;align-items:center;justify-content:space-between;height:70px}
-  .brand{display:flex;align-items:center;gap:9px}
-  .brand .mark{width:28px;height:28px;object-fit:contain;display:block}
-  .brand b{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.03em}
-
-  /* page head */
-  .lede-h{padding:34px 0 10px}
-  .lede-h h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.4vw,46px);line-height:1.02;letter-spacing:-.04em;max-width:18ch}
-  .lede-h p{font-size:16.5px;color:var(--muted);max-width:36em;margin:16px 0 0;line-height:1.55}
-  .h-mark{font-family:var(--body);font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin-bottom:14px}
-
-  /* full-width three-column grid: sticky step rail pinned far left, content
-     centered in the middle column, the empty right column balancing the rail so
-     the 720px content block lands exactly where it sat before the rail existed */
-  .layout{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;align-items:start}
-  .layout .lede-h{grid-column:2;grid-row:1;justify-self:center;width:100%;max-width:720px}
-  .layout .blocks{grid-column:2;grid-row:2;justify-self:center;width:100%;max-width:720px}
-  .steps{grid-column:1;grid-row:1 / span 2;position:sticky;top:96px;margin-top:102px;padding-left:32px}
-  .steps ol{list-style:none;margin:0;padding:0}
-  .steps li{border-top:1px solid var(--rule)}
-  .steps li:last-child{border-bottom:1px solid var(--rule)}
-  .steps a{display:block;font-family:var(--body);font-size:13.5px;color:var(--muted);padding:10px 14px 10px 0;border-left:2px solid transparent;transition:color .14s ease,background .14s ease,border-color .14s ease}
-  .steps a .n{color:var(--green);margin-right:10px;display:inline-block;min-width:20px}
-  .steps a:hover{color:var(--ink);background:#fff}
-  .steps a.active{color:var(--ink);background:#fff;border-left-color:var(--green)}
-
-  /* sections */
-  .block{padding:48px 0;border-top:1px solid var(--rule);scroll-margin-top:16px}
-  .block h2{font-family:var(--display);font-weight:800;font-size:clamp(24px,4vw,32px);letter-spacing:-.035em;line-height:1.06;margin-bottom:8px;display:flex;align-items:baseline;gap:14px}
-  .block h2 .no{font-family:var(--body);font-weight:700;font-size:.9em;color:var(--green);letter-spacing:.02em}
-  .block .say{font-size:16px;color:var(--muted);line-height:1.6;max-width:38em;margin-bottom:22px}
-  .block h3{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:-.012em;margin:26px 0 6px}
-  .block p{font-size:16px;color:var(--muted);line-height:1.6;max-width:667px;margin:10px 0 0}
-  .block p b,.block li b{color:var(--ink);font-weight:500}
-  .block p a,.block li a{color:var(--green);border-bottom:1px solid rgba(15,110,86,.35)}
-  .block code,.block li code{font-family:var(--mono);font-size:12.5px;background:var(--edge);padding:1px 6px;border-radius:5px;color:var(--ink)}
-  .block .term{margin-top:14px}
-  /* screenshots under the command blocks, one per row, each with a short label above it */
-  .shot{margin:18px 0 0}
-  .shot .lab{font-family:var(--body);font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:6px}
-  .shot img{display:block;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:12px}
-  .shot figcaption{font-family:var(--body);font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.6}
-  .block ol,.block ul{margin:12px 0 0 22px;font-size:16px;color:var(--muted);line-height:1.6;max-width:667px}
-  .block li{margin:6px 0}
-  .block ul.tight li{margin:3px 0}
-  .tiles{border-top:1.5px dashed var(--rule);margin-top:14px}
-  .tile{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14.5px;line-height:1.55}
-  .tile .k{font-family:var(--body);font-weight:700;font-size:12.5px;color:var(--ink);min-width:170px;padding-top:2px;letter-spacing:.01em}
-  .tile .v{color:var(--muted)}
-  .conn-note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.7}
-  .conn-note b{color:var(--ink);font-weight:500}
-  .fill{display:grid;gap:5px;margin-top:10px;padding:12px 14px;background:var(--paper2);border:1px solid var(--edge);border-radius:10px;font-family:var(--body);font-size:14px;color:var(--muted);line-height:1.7}
-  .fill b{color:var(--ink);font-weight:500}
-  .fill[hidden]{display:none}
-  .fill code{font-family:var(--mono);font-size:13.5px;background:var(--edge);padding:1px 6px;border-radius:5px;color:var(--ink)}
-  .fill a{color:var(--green);border-bottom:1px solid rgba(15,110,86,.35)}
-
-  /* terminal blocks */
-  .term{background:var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 20px 40px -30px rgba(28,24,21,.6)}
-  .term .bar{display:flex;align-items:center;gap:7px;padding:12px 15px;border-bottom:1px solid rgba(255,255,255,.08)}
-  .term .bar i{width:10px;height:10px;border-radius:999px;display:block}
-  .term .bar .r{background:#E2535F}.term .bar .y{background:#EAC58C}.term .bar .g{background:#7FB77E}
-  .term .bar span{margin-left:8px;font-family:var(--mono);font-size:12px;color:rgba(251,248,241,.5)}
-  .term pre{margin:0;padding:18px 18px 20px;font-family:var(--mono);font-size:13px;line-height:1.95;color:var(--paper);overflow-x:auto}
-  .term .cm{color:rgba(251,248,241,.42)}.term .kw{color:#7FD3B0}.term .st{color:#EAC58C}
-  .term .dim{color:rgba(251,248,241,.45)}
-  .term pre[hidden]{display:none}
-  .term .tabs{margin-left:auto;display:inline-flex;gap:2px;padding:2px;border:1px solid rgba(255,255,255,.12);border-radius:8px}
-  .term .tab{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11.5px;line-height:1;color:rgba(251,248,241,.55);background:transparent;border:0;border-radius:6px;padding:4px 9px 4px 7px;cursor:pointer;transition:color .14s ease,background .14s ease}
-  .term .tab .ti{width:16px;height:16px;flex:none;display:block}
-  .term .tab img.ti{object-fit:contain;overflow:hidden;font-size:0;opacity:.7;transition:opacity .14s ease}
-  .term .tab.on img.ti,.term .tab:hover img.ti{opacity:1}
-  /* the Apple mark is black on light; flip it so it reads on the dark bar */
-  .term .tab img.ti.mac{filter:invert(1)}
-  .term .tab:hover{color:var(--paper)}
-  .term .tab.on{color:var(--paper);background:rgba(255,255,255,.12)}
-  .term .tabs~.copy{margin-left:0}
-  /* "What you should see": the output of the command block above, in the same dark block
-     with no bar (no dots, no tabs, no copy button), under a small heading in the page font */
-  .block h4.see-head{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:-.012em;margin:18px 0 8px}
-  .block .term.see{margin-top:0}
-  .ph{color:#EAC58C;border-bottom:1px dotted rgba(234,197,140,.55)}
-
-  /* copy icon in the terminal bar, shown on hover */
-  .term .copy{margin:-6px 0 -6px auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;color:rgba(251,248,241,.62);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:7px;cursor:pointer;opacity:0;transition:opacity .15s ease,color .14s ease,background .14s ease,border-color .14s ease}
-  .term:hover .copy,.term:focus-within .copy,.term .copy.done{opacity:1}
-  @media(hover:none){.term .copy{opacity:1}}
-  .term .copy:hover{color:var(--paper);background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.22)}
-  .term .copy svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
-  .term .copy .ic-done{display:none}
-  .term .copy.done{color:#7FD3B0;border-color:rgba(127,211,176,.45);background:rgba(127,211,176,.1)}
-  .term .copy.done .ic{display:none}
-  .term .copy.done .ic-done{display:block}
-
-  /* final + footer */
-  .final{padding:56px 0 30px;text-align:center;border-top:1px solid var(--rule)}
-  .final h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,4.6vw,38px);letter-spacing:-.035em;line-height:1.02;margin-bottom:12px}
-  .final p{font-size:16px;color:var(--muted);max-width:28em;margin:0 auto 24px;line-height:1.55}
-  .final p code{font-family:var(--mono);font-size:12.5px;background:var(--edge);padding:1px 6px;border-radius:5px;color:var(--ink)}
-  .act{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:26px 0 4px;justify-content:center}
-  .btn{font-family:var(--body);font-weight:600;font-size:15.5px;border:none;cursor:pointer;border-radius:11px;background:var(--green);color:#fff;padding:13px 26px;display:inline-flex;align-items:center;gap:9px;transition:transform .14s ease,background .14s ease}
-  .btn:hover{transform:translateY(-1px);background:var(--green-deep)}
-  .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .note{text-align:center;font-family:var(--body);font-size:11.5px;color:var(--faint);margin-top:2px}
-  footer{border-top:1px solid var(--rule);padding:26px 0 54px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;font-family:var(--body);font-size:12.5px;color:var(--muted)}
-  footer a:hover{color:var(--ink)}
-
-  /* narrow (under 1240px): single column, content back to its centered 720px
-     block, the step rail becomes the wrapped row under the lede, not sticky */
-  @media(max-width:1239.98px){
-    .layout{display:block;max-width:720px;margin:0 auto;padding:0 24px}
-    .steps{position:static;top:auto;grid-column:auto;grid-row:auto;padding-left:0;margin:22px 0 10px}
-    .steps ol{display:flex;flex-wrap:wrap;gap:8px 18px}
-    .steps li,.steps li:last-child{border:0}
-    .steps a{display:inline;font-size:12.5px;padding:0 0 2px;border-left:0;border-bottom:1px solid var(--dot)}
-    .steps a .n{margin-right:6px}
-    .steps a:hover{background:transparent;border-bottom-color:var(--ink)}
-    .steps a.active{background:transparent;border-left:0;border-bottom-color:var(--green)}
-  }
-
-  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@font-face{font-family:"Dela Gothic One";src:url(fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(fonts/instrument-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:200 800;src:url(fonts/plus-jakarta-sans.woff2) format("woff2");font-display:swap}
+</style>
+<style>
+/* Same fixed candy palette as the landing page. The cake is the table of contents. */
+:root{color-scheme:light;--pink:#ff9fcb;--custard:#ffd76e;--pist:#bfe0a2;--cherry:#c70f2f;--ink:#33071b;--display:"Dela Gothic One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:28px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,pre,figure,dl,dd{margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+code{font:500 .9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#ffe4f1;border-radius:5px;padding:.1em .35em;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+button{font:600 15px "Instrument Sans",sans-serif;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cherry);outline-offset:3px;border-radius:6px}
+.ic{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2em}
+.lg{display:inline-block;background:url(data:image/png;base64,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) center/contain no-repeat;flex:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol><symbol id="i-anthropic" viewBox="0 0 24 24"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></symbol><symbol id="i-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="i-openai" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="i-gemini" viewBox="0 0 24 24"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol><symbol id="i-nvidia" viewBox="0 0 24 24"><path d="M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z"/></symbol><symbol id="i-pypi" viewBox="0 0 24 24"><path d="M23.922 13.58v3.912L20.55 18.72l-.078.055.052.037 3.45-1.256.026-.036v-3.997l-.053-.036-.025.092z M23.621 5.618l-3.04 1.107v3.912l3.339-1.215V5.509zM23.92 13.457V9.544l-3.336 1.215v3.913zM20.47 14.71V10.8L17.17 12v3.913zM17.034 19.996v-3.912l-3.313 1.206v3.912zM17.17 16.057v3.868l3.314-1.206V14.85l-3.314 1.206zm2.093 1.882c-.367.134-.663-.074-.663-.463s.296-.814.663-.947c.365-.133.662.075.662.464s-.297.814-.662.946z M13.225 9.315l.365-.132-3.285-1.197-3.323 1.21.102.037 3.184 1.16zM20.507 10.664V6.751L17.17 7.965v3.913zM17.058 11.918V8.005l-3.302 1.202v3.912zM13.643 9.246l-3.336 1.215v3.913l3.336-1.215zM6.907 13.165l3.322 1.209v-3.913L6.907 9.252z M10.34 7.873l3.281 1.193V5.198l-3.28-1.193zM20.507 2.715L17.19 3.922v3.913l3.317-1.207zM16.95 3.903L13.724 2.73l-3.269 1.19 3.225 1.174zM15.365 4.606l-1.624.592v3.868l3.317-1.207V3.991l-1.693.615zm-.391 2.778c-.367.134-.662-.074-.662-.464s.295-.813.662-.946c.366-.133.663.074.663.464s-.297.813-.663.946z M10.229 18.41v-3.914l-3.322-1.209V17.2zM13.678 17.182v-3.913l-3.371 1.227v3.913z M13.756 17.154l3.3-1.2V12.04l-3.3 1.2zM13.678 21.217l-3.371 1.227v-3.912h-.078v3.912l-3.322-1.209v-3.913l-.053-.058-.025-.06-3.336-1.21v-3.948l.034.013 3.287 1.196.015-.078-3.261-1.187 3.26-1.187v-.109L3.876 9.62l-.307-.112 3.26-1.188v.877l.079-.055V6.769l3.257 1.185.058-.061L7.084 6.75l-.102-.037 3.24-1.179v-.083L6.854 6.677v.018l-.025.018v1.523L3.44 9.47v.02l-.025.017v4.007l-3.39 1.233v.019L0 14.784v3.995l.025.037 3.4 1.237.008-.006.007.01 3.4 1.238.008-.006.006.01 3.4 1.237.014-.009.012.01 3.45-1.256.026-.037-.078-.027zM3.493 9.563l3.257 1.185-3.257 1.187V9.562zM3.4 19.96L.078 18.752v-3.913l2.361.86.96.349v3.913zm.015-3.99L.335 14.85l-.182-.066 3.262-1.187v2.374zm3.399 5.231l-3.321-1.209v-3.912l3.321 1.209v3.912zM23.791 5.434l-3.21-1.17v2.338zM20.387 2.643l-3.24-1.18-3.27 1.19 3.247 1.182z"/></symbol><symbol id="i-gmail" viewBox="52 42 88 66"><path fill="#4285f4" d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6"/><path fill="#34a853" d="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15"/><path fill="#fbbc04" d="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2"/><path fill="#ea4335" d="M72 74V48l24 18 24-18v26L96 92"/><path fill="#c5221f" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2"/></symbol><symbol id="i-aws" viewBox="0 0 24 24"><path d="M6.763 10.036c0 .296.032.535.088.71.064.176.144.368.256.576.04.063.056.127.056.183 0 .08-.048.16-.152.24l-.503.335a.383.383 0 0 1-.208.072c-.08 0-.16-.04-.239-.112a2.47 2.47 0 0 1-.287-.375 6.18 6.18 0 0 1-.248-.471c-.622.734-1.405 1.101-2.347 1.101-.67 0-1.205-.191-1.596-.574-.391-.384-.59-.894-.59-1.533 0-.678.239-1.23.726-1.644.487-.415 1.133-.623 1.955-.623.272 0 .551.024.846.064.296.04.6.104.918.176v-.583c0-.607-.127-1.03-.375-1.277-.255-.248-.686-.367-1.3-.367-.28 0-.568.031-.863.103-.295.072-.583.16-.862.272a2.287 2.287 0 0 1-.28.104.488.488 0 0 1-.127.023c-.112 0-.168-.08-.168-.247v-.391c0-.128.016-.224.056-.28a.597.597 0 0 1 .224-.167c.279-.144.614-.264 1.005-.36a4.84 4.84 0 0 1 1.246-.151c.95 0 1.644.216 2.091.647.439.43.662 1.085.662 1.963v2.586zm-3.24 1.214c.263 0 .534-.048.822-.144.287-.096.543-.271.758-.51.128-.152.224-.32.272-.512.047-.191.08-.423.08-.694v-.335a6.66 6.66 0 0 0-.735-.136 6.02 6.02 0 0 0-.75-.048c-.535 0-.926.104-1.19.32-.263.215-.39.518-.39.917 0 .375.095.655.295.846.191.2.47.296.838.296zm6.41.862c-.144 0-.24-.024-.304-.08-.064-.048-.12-.16-.168-.311L7.586 5.55a1.398 1.398 0 0 1-.072-.32c0-.128.064-.2.191-.2h.783c.151 0 .255.025.31.08.065.048.113.16.16.312l1.342 5.284 1.245-5.284c.04-.16.088-.264.151-.312a.549.549 0 0 1 .32-.08h.638c.152 0 .256.025.32.08.063.048.12.16.151.312l1.261 5.348 1.381-5.348c.048-.16.104-.264.16-.312a.52.52 0 0 1 .311-.08h.743c.127 0 .2.065.2.2 0 .04-.009.08-.017.128a1.137 1.137 0 0 1-.056.2l-1.923 6.17c-.048.16-.104.263-.168.311a.51.51 0 0 1-.303.08h-.687c-.151 0-.255-.024-.32-.08-.063-.056-.119-.16-.15-.32l-1.238-5.148-1.23 5.14c-.04.16-.087.264-.15.32-.065.056-.177.08-.32.08zm10.256.215c-.415 0-.83-.048-1.229-.143-.399-.096-.71-.2-.918-.32-.128-.071-.215-.151-.247-.223a.563.563 0 0 1-.048-.224v-.407c0-.167.064-.247.183-.247.048 0 .096.008.144.024.048.016.12.048.2.08.271.12.566.215.878.279.319.064.63.096.95.096.502 0 .894-.088 1.165-.264a.86.86 0 0 0 .415-.758.777.777 0 0 0-.215-.559c-.144-.151-.416-.287-.807-.415l-1.157-.36c-.583-.183-1.014-.454-1.277-.813a1.902 1.902 0 0 1-.4-1.158c0-.335.073-.63.216-.886.144-.255.335-.479.575-.654.24-.184.51-.32.83-.415.32-.096.655-.136 1.006-.136.175 0 .359.008.535.032.183.024.35.056.518.088.16.04.312.08.455.127.144.048.256.096.336.144a.69.69 0 0 1 .24.2.43.43 0 0 1 .071.263v.375c0 .168-.064.256-.184.256a.83.83 0 0 1-.303-.096 3.652 3.652 0 0 0-1.532-.311c-.455 0-.815.071-1.062.223-.248.152-.375.383-.375.71 0 .224.08.416.24.567.159.152.454.304.877.44l1.134.358c.574.184.99.44 1.237.767.247.327.367.702.367 1.117 0 .343-.072.655-.207.926-.144.272-.336.511-.583.703-.248.2-.543.343-.886.447-.36.111-.734.167-1.142.167zM21.698 16.207c-2.626 1.94-6.442 2.969-9.722 2.969-4.598 0-8.74-1.7-11.87-4.526-.247-.223-.024-.527.272-.351 3.384 1.963 7.559 3.153 11.877 3.153 2.914 0 6.114-.607 9.06-1.852.439-.2.814.287.383.607zM22.792 14.961c-.336-.43-2.22-.207-3.074-.103-.255.032-.295-.192-.063-.36 1.5-1.053 3.967-.75 4.254-.399.287.36-.08 2.826-1.485 4.007-.215.184-.423.088-.327-.151.32-.79 1.03-2.57.695-2.994z"/></symbol></svg>
 
-<div class="wide">
-  <nav class="nav">
-    <a class="brand" href="/">
-      <img class="mark" src="data:image/png;base64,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" width="28" height="28" alt="slice cake logo">
-      <b>slice</b>
-    </a>
+<style>
+#page{display:grid;grid-template-columns:minmax(0,1fr) 42vw;grid-template-rows:auto 1fr}
+.pad{padding-inline:max(5vw,18px) clamp(18px,4vw,64px)}
+#top{background:var(--pink);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-block:18px 48px}
+#top nav{display:flex;align-items:center;gap:24px}
+.logo{display:flex;align-items:center;gap:9px;font:800 25px/1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em;text-decoration:none;margin-right:auto}
+.logo .lg{width:40px;height:40px}
+#top nav a:not(.logo){display:inline-flex;gap:8px;align-items:center;min-height:44px;font-weight:500;text-decoration:none}
+#top nav a:hover{text-decoration:underline}
+#top .mid{margin-block:auto;padding-block:36px}
+h1{font-size:clamp(38px,5.2vw,82px);line-height:1;max-width:8.5em}
+#top .mid p{margin-top:22px;max-width:33em;font-size:clamp(17px,1.35vw,19px)}
+.os{display:inline-flex;background:var(--ink);border-radius:99px;padding:4px;margin-top:26px}
+.os button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border:0;border-radius:99px;background:none;color:#fff}
+.os button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.os img,.os svg{height:17px;width:auto}.os [data-set=mac][aria-pressed=false] img{filter:invert(1)}
+/* terminals */
+.term{margin-top:18px;background:var(--ink);color:#fff;border-radius:16px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:4px;padding:8px 8px 0 20px;font-size:14px;color:#f3c9dc}
+.bar>span{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{border:0;border-radius:10px;min-height:44px;padding:0 11px;background:none;color:#f3c9dc;font-size:14px}
+.bar [data-set]{display:inline-flex;align-items:center;gap:6px}.bar [data-set] img,.bar [data-set] svg{height:16px;width:auto;flex:none}.bar [data-set=mac] img{filter:invert(1)}
+.bar button[aria-pressed=true]{color:#fff;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.bar .cp{background:var(--pink);color:var(--ink);padding:0 16px;margin-left:8px}
+.bar .cp:hover{background:#fff}
+pre{overflow-x:auto;padding:12px 20px 20px;font:14px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+pre b{font-weight:400;color:var(--custard)}
+html[data-os=mac] [data-os]:not([data-os~=mac]):not(html),html[data-os=linux] [data-os]:not([data-os~=linux]):not(html),html[data-os=win] [data-os]:not([data-os~=win]):not(html){display:none}
+.out{margin-top:10px;border:2px solid var(--ink);border-radius:16px}
+.out pre{padding:14px 20px 16px}.out p{margin:12px 20px 0!important;font-weight:600;font-size:15px}
+@media(max-width:900px){#page{grid-template-columns:minmax(0,1fr);grid-template-rows:none}#top{min-height:0;padding-bottom:0}.pad{padding-inline:18px}}
+@media(max-width:560px){.bar{padding-left:16px}.bar:has([data-set]){flex-wrap:wrap;padding-left:8px}.bar:has([data-set])>span{width:100%;padding:6px 8px 0}.bar .cp{margin-left:auto}pre{padding-inline:16px;font-size:13px}.os button{padding:0 13px}}
+</style>
+<main id="page">
+<header id="top" class="pad">
+  <nav>
+    <a class="logo" href="/"><i class="lg"></i>slice</a>
+    <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Dashboard</a>
+    <a href="https://github.com/jjk30/slice" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
   </nav>
-</div>
-
-<div class="layout">
-  <section class="lede-h">
-    <div class="h-mark">how to</div>
+  <div class="mid">
     <h1>Set up slice, step by step.</h1>
-    <p>Nine short steps, from install to uninstall. Every block below can be copied with the button in its top right corner.</p>
-    <p>Tested on Mac and Linux. The Windows lines are standard PowerShell. It all works the same in the terminal inside VS Code.</p>
-  </section>
+    <p>Steps 1 to 3 get you running. The other six are there when you want them. Pick a layer to jump to its step.</p>
+    <div class="os" role="group" aria-label="Your system">
+      <button data-set="mac"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFSUlEQVR42t2bSYgdRRjHf939JsZlNIwaNKgxBqMmBlQCiUsOorgE9KYgQvQaEcklyoBgLi43JQdFFMnNS0RHBCNiVIKYBRdcMoISIYYMiSYmzhjN9HS3h/4+LCrVb3p5b+ZVFxRv61dd3/9b6tsaBm8EQGR8vhHYCuwB/gYelO8jWjhC4/1twA4hOjPmI/J7p23EK0cXA9stomeAWN7f30YJUGLWAgeF0FQITy0wVjukpRXErwcmhcjYIlpBmADON2xFK3Q+AJYCxw1xzxwqkALvt038VYw/KuB8ZoGysU0GULl4bxfOZ0Ai3P8dWNQm8VcAPhACi7g/La+jbRJ/Ff0lwJRl6MypoHwPLDRshvdDdfihLuKvxJ8EVvXr6Jvvs3SNQbAOPf87wB/ABuBHEf20bWf/DkPPZyxJ2A2s8EHvNXjpyGsgktWRGXaRvE/EypuifxDYZFwTOdYLCr6bcy5GFfU+tAD4Qog+AewEHgeGjWsWVCSsUxWIoIHdUH0cAW6VuUqCmTPAL8BXIsoHrHt2hPNrgQuA74Cjxu9DohY6lomrvAa4Xtzhv4BfgR+AfcA3sqYyJ+mn7gLcAbwlG8+6zBnZ4CiwssTJoGMp8CSwCzg9yz0yAWIrcIUBZNCPJMVqYMzhrcWGIdPwNXY4NZ8CTwhX7XEZ8KisP1kQEs92j+PA0wbxYS+I10WeMrhRFK5mjkgucWz0H2CvSNHrwGdy5tu+QJl7ZI577AQubgqCyflXHcFJ1Zk6jjuXypQluuge6j5/C1zSBATVyzcMEa67sSIw4oqcLjsVhF3AeXWOSuX8qLWgLzMxJG1T1TDaTFFppJZ6Rrzamc3ARVUlIJS5r6HOzyfxE8C6Jnr/sIfEpzJPGMnTobqe3peGofIFAN3rfXWJj4wwNXUEKj4Q/1pd4k3xf3GWJOWgiv6fEouEZc99+yINIO70LPmYyF7fBo4JXWkdrw/xnE51ydMNsuVf7yiulpYAfb8cuFAW9EECUtn7UeBrg3GVAVBir7Li/UEfmk8cJ68kh1aOsXJSdLG1sC8AHKoT9LguHvE00TrZq7T4As9rDY0B8LXuPlJHdV3EnsbPMtuyOsbbBcCUZwDo6XUdcGnV49sFwIRnXmAgjtCwZKprO0KqO0c8tAW6942OWmNldbhSMik+ucIaDJ0BbrAy2ZV1qQP8bPnYPoXDY02ORdWddzwLh20QHiubEwgLpGA3/naeJJIUuV0YOFTnVLjZ0KsM/9LhmSRH7rIKskGVatC4h3bABiEGnummClGBT50AV5M3LCceuseBABABdwMPyAlxRDzdoIwhvMljNbDLb5U7zX1OjReVyH4zuk+C2SI//X5bC/ryUpHq7ZIz6JTxFLW7YiF501LqqTFUFZ4i7xw5y0MMu/jWEfAv8IJhVHwbmi5/EzhcNV0eGJ1a4x5Kge73FHB53fhAT4QNHhZK1Y3f0rTFXkF41yMQZozOsXOaNlLqn5eQl52TAVcFs3lrXa9abSOru3uQ22V0b8/1+ukSXeiVAQYhNlrkarXOlgmSQuDDHoLQK3dbiT8gKfKwHzGMOkjD/N8/NF3TSMWWLUkbtMsp8YfJi7t9zWmGRiFiT4X+waQgwxQXgBiXNLb630PkjdRz8nyBgjAMvOd4vs90RFwc3Qs8S96IsRy4hrzbfDPwsYSutsQk1jomOPvJm6vn9OEKU8S2cHafrz1/Al4Cbimx9rWSyNg/ixRMAy8D587XkyWme7lSIq5jsumTQsA24B5jk2aKKjKMVeR4wiSQpMzzwOeydizprjHyjpBGNc3/AE0/Ng/uZvdnAAAAAElFTkSuQmCC" alt="">Mac</button><button data-set="linux"><img src="data:image/png;base64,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" alt="">Linux</button><button data-set="win"><svg viewBox="2422 2422 4300 4300" aria-hidden="true"><path fill="#0177DB" d="m6648 4741v1863c0 4-1 7-1 11-6 46-48 79-95 73l-1850-245c-45-2-81-39-81-84v-1620h1c0-47 38-85 84-85l1850 3h7c47 0 85 38 85 84zm-2227-3v1586c-6 46-48 79-95 73l-1744-217c-43-4-77-40-77-84v-1355c0-46 38-84 85-84l1739-4h8c46 0 84 38 84 85zm0-1911v1545c0 46-38 84-84 84h-1756c-47 0-85-38-85-84v-1324c0-42 32-79 74-84l1748-220c6-1 12-2 19-2 46 0 84 38 84 85zm2142 1629h-1857c-47 0-85-38-85-84v-1589h1c0-42 31-78 73-84l1850-242c6-1 12-2 18-2 47 0 85 38 85 85v1832c0 46-38 84-85 84z"/></svg>Windows</button>
+    </div>
+    <div class="term" data-t="The short version"><pre>pipx install slice-gateway
+slice login
+slice use claude-code</pre></div>
+  </div>
+</header>
 
-  <aside class="steps" aria-label="Steps">
-    <ol>
-      <li><a href="#install"><span class="n">01</span>Install</a></li>
-      <li><a href="#login"><span class="n">02</span>Log in</a></li>
-      <li><a href="#tools"><span class="n">03</span>Point your tools at slice</a></li>
-      <li><a href="#ask"><span class="n">04</span>Ask slice from Claude Code</a></li>
-      <li><a href="#spend"><span class="n">05</span>Watch spend</a></li>
-      <li><a href="#aws"><span class="n">06</span>Connect AWS</a></li>
-      <li><a href="#actions"><span class="n">07</span>GitHub Actions</a></li>
-      <li><a href="#alerts"><span class="n">08</span>Alert emails</a></li>
-      <li><a href="#uninstall"><span class="n">09</span>Uninstall and revoke</a></li>
-    </ol>
-  </aside>
+<style>
+#side{grid-column:2;grid-row:1/3;background:var(--pink)}
+#stick{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:14px 2vw}
+#cake{width:100%;height:100%;max-height:820px;overflow:visible}
+#cake a{outline:none;cursor:pointer}
+#cake .ly{transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+#cake .ly:hover{transform:translateX(9px)}
+#cake .ly.on{transform:translateX(-34px)}
+#cake a:focus-visible path.bd{stroke:var(--cherry);stroke-width:8}
+#cake text{font-family:var(--display);letter-spacing:-.02em;fill:var(--ink);pointer-events:none}
+#cake .in{animation:fall .7s cubic-bezier(.3,1.25,.5,1) backwards}
+@keyframes fall{from{transform:translateY(-760px)}}
+#stack{transition:transform .7s cubic-bezier(.3,1.3,.5,1);transform-box:fill-box;transform-origin:50% 100%}
+#cake.lift #stack{transform:translateY(-34px) rotate(-3deg)}
+#spr line{opacity:0;transform:translateY(-170px);transition:transform .5s cubic-bezier(.5,1.4,.6,1),opacity .15s}
+#spr line.v{opacity:1;transform:none}
+#chips{display:none}
+@media(max-width:900px){
+  #side{grid-column:1;grid-row:auto}
+  #stick{position:static;height:auto;padding:22px 18px 34px}#cake{height:auto;max-height:none;max-width:420px}
+  #chips{display:flex;gap:4px;position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+  #chips a{flex:none;padding:14px 12px;font-weight:600;font-size:15px;text-decoration:none;opacity:.7}
+  #chips a.on{opacity:1;box-shadow:inset 0 -4px var(--pink)}
+  html{scroll-padding-top:66px}
+}
+</style>
+<aside id="side"><div id="stick"><svg id="cake" viewBox="0 0 480 720" aria-label="Steps, one per cake layer"></svg></div></aside>
+<nav id="chips" aria-label="Steps"></nav>
 
-  <div class="blocks">
-  <!-- 01 INSTALL -->
-  <section class="block" id="install">
-    <h2><span class="no">01</span>Install</h2>
-    <p class="say">The slice CLI is a small package on PyPI. It needs Python 3.11 or newer.</p>
-    <p>Use pipx. It installs command line apps in their own space and puts slice on your PATH. On a new Mac, plain pip install is refused with the words externally managed environment. pipx is the fix, not a workaround.</p>
-    <ul>
-      <li><b>Mac:</b> macOS 13 Ventura and newer with Python from Homebrew, which is any Homebrew Python 3.11 or newer. The Python that ships with macOS is 3.9 and cannot run slice at all, so a Mac ends up on Homebrew and hits the refusal.</li>
-      <li><b>Linux:</b> Debian 12 and newer, Ubuntu 23.04 and newer (so 24.04 LTS), Fedora 38 and newer, Arch since 2023. Older releases let plain pip through, pipx still works.</li>
-      <li><b>Windows:</b> Windows 10 and 11 with Python 3.11 or newer from python.org. Windows never refuses pip, pipx just keeps the steps the same everywhere.</li>
-    </ul>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac"><span class="dim">$</span> brew install pipx
-<span class="dim">$</span> pipx ensurepath
-<span class="dim">$</span> pipx install slice-gateway
-<span class="dim">$</span> slice --version</pre>
-<pre data-os="linux" hidden><span class="dim">$</span> sudo apt install pipx
-<span class="dim">$</span> pipx ensurepath
-<span class="dim">$</span> pipx install slice-gateway
-<span class="dim">$</span> slice --version</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> py -m pip install --user pipx
-<span class="dim">&gt;</span> py -m pipx ensurepath
-<span class="dim">&gt;</span> pipx install slice-gateway
-<span class="dim">&gt;</span> slice --version</pre>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal after install</div>
-      <img src="img/01-install.png" width="1696" height="318" loading="lazy" alt="Terminal after pipx install slice-gateway, showing slice-gateway 0.2.2">
-      <figcaption>Taken on my Mac. Your username and a few details will look different; the commands are the same.</figcaption>
-    </figure>
-    <div class="fill" data-os="mac">
-      <b>No Homebrew?</b>
-      <span>Install it first at brew.sh, one command.</span>
-      <span>If <code>slice --version</code> says command not found after this, close the terminal and open a new one, then try again.</span>
-    </div>
-    <div class="fill" data-os="linux" hidden>
-      <b>Not on Ubuntu or Debian?</b>
-      <span>On Fedora use <code>sudo dnf install pipx</code>. On any other distro: <code>python3 -m pip install --user pipx</code>.</span>
-      <span>If <code>slice --version</code> says command not found, open a new terminal.</span>
-    </div>
-    <div class="fill" data-os="win" hidden>
-      <b>Needs Python 3.11 or newer</b>
-      <span>From python.org, with Add to PATH ticked.</span>
-      <span>If pipx is not found after ensurepath, close PowerShell and open it again.</span>
-    </div>
-    <p>Expected output of the last line: <code>slice-gateway 0.2.3</code> (or newer).</p>
-  </section>
+<style>
+#steps section{padding-block:clamp(56px,6vw,96px);border-bottom:2px solid var(--ink)}
+#steps h2{font-size:clamp(32px,3.7vw,54px);display:flex;gap:.45em;align-items:baseline}
+footer a .ic{margin-right:4px}.hl{width:.95em;height:.95em;flex:none;align-self:center;fill:currentColor;margin-left:-.1em}.hl.aws{width:auto;height:.92em;transform:translateY(.08em)}
+#steps h2 span{color:var(--cherry)}
+#steps h3{font-size:22px;margin-top:44px}
+#steps p{margin-top:14px;max-width:38em}
+#steps h3+p{margin-top:8px}
+#steps ul,#steps ol.l{margin-top:14px;padding-left:1.25em;max-width:37em;display:grid;gap:7px}
+#steps li::marker{color:var(--cherry);font-weight:600}
+.key{background:var(--custard);border-radius:16px;padding:18px 20px;margin-top:20px}
+.key p{margin-top:0!important}.key p+p{margin-top:8px!important}.key code{background:#fff}
+details{margin-top:14px;border-top:2px solid var(--ink)}details+details{margin-top:0}details:last-of-type{border-bottom:2px solid var(--ink)}
+summary{padding:13px 0;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:14px}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";font:400 24px/1 var(--display)}details[open] summary::after{content:"-"}
+details>:last-child{margin-bottom:20px}summary+p{margin-top:0!important}
+dl{margin-top:16px}dl div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 22px;padding:12px 0;border-top:1px solid var(--ink)}dt{font-weight:600}
+@media(max-width:560px){dl div{grid-template-columns:minmax(0,1fr)}}
+.film{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:20px;padding-bottom:12px;scrollbar-color:var(--ink) transparent;scrollbar-width:thin}
+.film figure{flex:0 0 min(430px,86%);scroll-snap-align:start}
+.film button{display:block;width:100%;aspect-ratio:16/10;border:0;border-radius:14px;background:#1b1f2b;padding:0;overflow:hidden;cursor:zoom-in}
+.film .lt button{background:#ffe4f1}
+.film img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.film button:hover img{transform:scale(1.04)}
+.film figure:only-child{flex:1 0 100%}.film figure:only-child button{aspect-ratio:auto;min-height:0}.film figure:only-child img{height:auto}
+.cc{color:#d97757;margin-right:4px}.cc .ic{width:1.3em;height:1.3em;vertical-align:-.26em}
+figcaption{font-size:15px;margin-top:8px}
+dialog{border:0;padding:0;background:none;max-width:94vw;max-height:94vh}dialog::backdrop{background:rgba(51,7,27,.88)}
+dialog img{display:block;max-width:94vw;max-height:84vh;border-radius:14px;background:#fff}
+dialog button{margin-top:12px;min-height:44px;padding:0 22px;border:0;border-radius:99px;background:var(--pink)}
+</style>
+<div id="steps" class="pad">
 
-  <!-- 02 LOG IN -->
-  <section class="block" id="login">
-    <h2><span class="no">02</span>Log in</h2>
-    <p class="say">Sign in with GitHub. slice login prints a link and a code, opens the link in your browser, and waits while you click Continue and then Authorize. The terminal then says Logged in as your username, prints your dashboard link, and opens that page too.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> slice login</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> slice login</pre>
-    </div>
-    <h4 class="see-head">What you should see</h4>
-    <div class="term see">
-<pre>  To finish signing in, open:
-    https://github.com/login/device
-  and enter this code:
-    WXYZ-1234
+<section id="install"><h2><span>1</span>Install</h2>
+<p>The slice CLI is a small package on PyPI. It needs Python 3.11 or newer. Use pipx: it installs command line apps in their own space and puts <code>slice</code> on your PATH.</p>
+<div class="term" data-t="Terminal"><pre data-os="mac">brew install pipx
+pipx ensurepath
+pipx install slice-gateway
+slice --version</pre><pre data-os="linux">sudo apt install pipx
+pipx ensurepath
+pipx install slice-gateway
+slice --version</pre><pre data-os="win">py -m pip install --user pipx
+py -m pipx ensurepath
+pipx install slice-gateway
+slice --version</pre></div>
+<p>The last line should print <code>slice-gateway 0.2.3</code> or newer.</p>
+<details><summary>It says command not found</summary><p data-os="mac linux">Close the terminal, open a new one and try again.</p><p data-os="win">Close PowerShell and open it again. This also fixes pipx not being found after ensurepath.</p></details>
+<details data-os="mac"><summary>No Homebrew, or an older Mac</summary><p>Install Homebrew first at <a href="https://brew.sh" target="_blank" rel="noopener">brew.sh</a>, one command. You need macOS 13 Ventura or newer. The Python that ships with macOS is 3.9 and cannot run slice.</p></details>
+<details data-os="linux"><summary>Not on Ubuntu or Debian</summary><p>On Fedora use <code>sudo dnf install pipx</code>. On any other distro use <code>python3 -m pip install --user pipx</code>.</p></details>
+<details data-os="win"><summary>Getting Python on Windows</summary><p>Windows 10 or 11, with Python 3.11 or newer from <a href="https://www.python.org" target="_blank" rel="noopener">python.org</a>. Tick Add to PATH in the installer.</p></details>
+<details data-os="mac linux"><summary>Why not plain pip install?</summary><p>Recent Homebrew Python, Debian 12, Ubuntu 23.04, Fedora 38 and Arch refuse it with the words externally managed environment. pipx is the fix, not a workaround.</p></details>
+<div class="film"><figure data-i="01-install" data-w="1696" data-h="318">Terminal after the install</figure></div>
+</section>
+
+<section id="login"><h2><span>2</span>Log in</h2>
+<p>Sign in with GitHub. slice prints a link and a code, opens the link in your browser and waits while you click Continue, then Authorize.</p>
+<div class="term" data-t="Terminal"><pre>slice login</pre></div>
+<div class="out"><p>What you should see</p><pre>To finish signing in, open:
+  https://github.com/login/device
+and enter this code:
+  WXYZ-1234
 
 Waiting for you to authorize in the browser...
-Logged in as your username
+Logged in as (your username)
+Your dashboard: https://sliceapp.dev/dashboard</pre></div>
+<div class="film"><figure data-i="02-login-terminal" data-w="710" data-h="334">The link and the code</figure><figure data-i="02-github-device" data-w="2088" data-h="1378">GitHub: click Continue</figure><figure data-i="02-github-code" data-w="1440" data-h="1230">Enter the code</figure><figure data-i="02-github-authorize" data-w="1456" data-h="1092">Authorize slice</figure><figure data-i="02-github-done" data-w="1328" data-h="986">GitHub says you're connected</figure><figure data-i="02-logged-in" data-w="1008" data-h="452">Back in the terminal, logged in</figure></div>
+<h3>Open your dashboard</h3>
+<p>slice opens <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">sliceapp.dev/dashboard</a> for you. Click Log in as your username, or Sign in with GitHub in a fresh browser. The terminal login and the dashboard sign-in are two separate doors, both through GitHub.</p>
+<div class="film"><figure data-i="02-dashboard-signin" data-w="1122" data-h="994" class="lt">Click Log in</figure><figure data-i="02-dashboard" data-w="2896" data-h="1204" class="lt">Signed in</figure></div>
+<h3>Your slice key</h3>
+<p>Login makes a key that starts with <code>slk_live_</code>. The CLI saves it to <code>~/.slice/config.json</code>, readable only by you, and does not print it. The dashboard shows only its last four characters.</p>
+<p>Each device gets its own key. Log in again on the same machine and slice replaces that machine's key. Keys on your other machines are not touched.</p>
+<details><summary>Check the saved login from the terminal</summary><div class="term" data-t="Terminal"><pre>slice init</pre></div><div class="out"><p>What you should see</p><pre>Gateway: https://api.sliceapp.dev
+Config: <span data-os="mac linux">/Users/you/.slice/config.json</span><span data-os="win">C:\Users\you\.slice\config.json</span>
+Logged in as (your username) (account 1).</pre></div></details>
+</section>
 
-Your dashboard: https://sliceapp.dev/dashboard</pre>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal after slice login</div>
-      <img src="img/02-login-terminal.png" width="710" height="334" loading="lazy" alt="Terminal after slice login, showing the GitHub link and a code">
-    </figure>
-    <figure class="shot">
-      <div class="lab">GitHub: Device Activation, click Continue</div>
-      <img src="img/02-github-device.png" width="2088" height="1378" loading="lazy" alt="GitHub Device Activation page with a Continue button">
-      <figcaption>The GitHub pages look the same on every system.</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="lab">GitHub: enter the code</div>
-      <img src="img/02-github-code.png" width="1440" height="1230" loading="lazy" alt="GitHub page with eight boxes for the code and a Continue button">
-    </figure>
-    <figure class="shot">
-      <div class="lab">GitHub: Authorize slice</div>
-      <img src="img/02-github-authorize.png" width="1456" height="1092" loading="lazy" alt="GitHub page asking to authorize slice">
-    </figure>
-    <figure class="shot">
-      <div class="lab">GitHub: done</div>
-      <img src="img/02-github-done.png" width="1328" height="986" loading="lazy" alt="GitHub page saying your device is now connected">
-    </figure>
-    <figure class="shot">
-      <div class="lab">Terminal: logged in, with your dashboard link</div>
-      <img src="img/02-logged-in.png" width="1008" height="452" loading="lazy" alt="Terminal showing Logged in as jjk30 and the dashboard link">
-    </figure>
-    <p class="conn-note">You will see your own GitHub username here.</p>
-
-    <h3>Now open your dashboard</h3>
-    <p>slice opened <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">sliceapp.dev/dashboard</a> for you, or open it yourself. Click <b>Log in as</b> your username, or <b>Sign in with GitHub</b> in a fresh browser: one click, no forms, because GitHub already trusts slice. The terminal login and the dashboard sign in are two separate doors, both through GitHub.</p>
-    <figure class="shot">
-      <div class="lab">Dashboard: click Log in</div>
-      <img src="img/02-dashboard-signin.png" width="1122" height="994" loading="lazy" alt="Dashboard sign in page with a Log in as jjk30 button">
-    </figure>
-    <figure class="shot">
-      <div class="lab">Dashboard: signed in</div>
-      <img src="img/02-dashboard.png" width="2896" height="1204" loading="lazy" alt="Dashboard after signing in, showing spend tiles and the account budget">
-    </figure>
-
-    <h3>Your slice key</h3>
-    <p>Login mints a slice key. It starts with <code>slk_live_</code>. The CLI saves it to <code>~/.slice/config.json</code>, readable only by you, and does not print it. It is not shown again. The dashboard shows only its last four characters.</p>
-
-    <h3>One key per device</h3>
-    <p>The key is named after your machine, for example <code>cli:Mac.home.local</code>. Run <code>slice login</code> again on the same machine and slice revokes that machine's old key and saves a new one. Keys on your other machines are not touched.</p>
-
-    <h3>Where to see it</h3>
-    <p>Open the dashboard at <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">sliceapp.dev/dashboard</a>. The card called <b>Your slice key</b> shows your newest live key, masked, with its name and the day it was made.</p>
-    <p>To check the saved login from the terminal:</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> slice init</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> slice init</pre>
-    </div>
-    <h4 class="see-head">What you should see</h4>
-    <div class="term see" data-os="mac linux">
-<pre>Gateway:  https://api.sliceapp.dev
-Config:   /Users/you/.slice/config.json
-Logged in as your username (account 1).</pre>
-    </div>
-    <div class="term see" data-os="win" hidden>
-<pre>Gateway:  https://api.sliceapp.dev
-Config:   C:\Users\you\.slice\config.json
-Logged in as your username (account 1).</pre>
-    </div>
-  </section>
-
-  <!-- 03 POINT YOUR TOOLS -->
-  <section class="block" id="tools">
-    <h2><span class="no">03</span>Point your tools at slice</h2>
-    <p class="say">slice reads your slice key from the Authorization header. Your own Anthropic key goes in x-api-key, and slice forwards it to Anthropic. Each setup below sends both.</p>
-    <p><b>What slice sees, and what it keeps.</b></p>
-    <p>Your files never go to slice. Claude Code decides what to send to the model, and only that request passes through slice on its way to Anthropic. slice looks at it just long enough to pick a model and count the tokens, then sends it on.</p>
-    <p>What it keeps: which model, how many tokens, what it cost, and when. That is what the dashboard is built from.</p>
-    <p>What it does not keep: your prompt, the answer, your code, or your Anthropic key. The key rides through to Anthropic and is not saved.</p>
-    <p>Why you can trust that: the request table has those columns and nothing else, and the code is <a href="https://github.com/jjk30/slice" target="_blank" rel="noopener">open on GitHub</a>, so you can read it yourself.</p>
-
-    <h3>Claude Code</h3>
-    <p><b>Before you start.</b> You need two things first: Claude Code on this machine, and an Anthropic API key. If you already have both, skip to the three lines below.</p>
-    <p><b>1. Install Claude Code.</b></p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> curl -fsSL https://claude.ai/install.sh | bash
-<span class="dim">$</span> claude --version</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> irm https://claude.ai/install.ps1 | iex
-<span class="dim">&gt;</span> claude --version</pre>
-    </div>
-    <div class="fill">
-      <b>Needs macOS 13, Windows 10 (1809) or Ubuntu 20.04 and newer.</b>
-      <span>The last line prints a version number followed by (Claude Code).</span>
-      <span>Full guide with Homebrew, WinGet and WSL options: <a href="https://code.claude.com/docs/en/quickstart" target="_blank" rel="noopener">code.claude.com/docs/en/quickstart</a></span>
-    </div>
-    <p><b>2. Get an Anthropic API key.</b> Open <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, sign in, click API keys, then Create key. Copy it once; it starts with sk-ant-. This is the key that pays Anthropic for your requests. Signing in to Claude Code with a claude.ai subscription does not give you a key and does not work through slice; you need the console key.</p>
-    <p>Set three variables in the shell where you run Claude Code. <code>slice use claude-code</code> prints the same lines with your key filled in.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="kw">export</span> ANTHROPIC_BASE_URL=<span class="st">https://api.sliceapp.dev</span>
-<span class="kw">export</span> ANTHROPIC_API_KEY=<span class="ph">(your own Anthropic key)</span>
-<span class="kw">export</span> ANTHROPIC_AUTH_TOKEN=<span class="ph">(your slice key)</span></pre>
-<pre data-os="win" hidden><span class="kw">$env:</span>ANTHROPIC_BASE_URL=<span class="st">"https://api.sliceapp.dev"</span>
-<span class="kw">$env:</span>ANTHROPIC_API_KEY="<span class="ph">(your own Anthropic key)</span>"
-<span class="kw">$env:</span>ANTHROPIC_AUTH_TOKEN="<span class="ph">(your slice key)</span>"</pre>
-    </div>
-    <div class="fill">
-      <b>Fill in two things:</b>
-      <span><code>(your own Anthropic key)</code>: the key you already use for Claude. If you have one, paste it here. If not, get one at console.anthropic.com under API keys. It starts with sk-ant-.</span>
-      <span><code>(your slice key)</code>: your slice login key. Starts with slk_live_. Easiest: run <code>slice use claude-code</code> and it prints these three lines with your slice key already in. Or open <code>~/.slice/config.json</code> and copy it from there.</span>
-      <span>Delete the brackets when you paste.</span>
-      <span>Paste the three lines only into your terminal, they hold your key.</span>
-      <span>These three lines last only for the open terminal window. Close it and you set them again, or put them in your shell profile.</span>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal after slice use claude-code</div>
-      <img src="img/03-slice-use.png" width="1344" height="212" loading="lazy" alt="Terminal after slice use claude-code, showing the three export lines with the keys shortened">
-      <figcaption>Taken on my Mac. Your username and a few details will look different; the commands are the same.</figcaption>
-    </figure>
-    <p><code>ANTHROPIC_AUTH_TOKEN</code> goes out as <code>Authorization: Bearer</code>, which is where slice reads its key. <code>ANTHROPIC_API_KEY</code> stays your own Anthropic key in <code>x-api-key</code>. Claude Code prints a notice that env auth takes precedence over your claude.ai login while these are set. That is expected. Unset the three variables to go back to normal.</p>
-
-    <h3>Anthropic Python SDK</h3>
-    <p>Give the client the slice address, your Anthropic key, and your slice key as the auth token. The SDK also reads the three variables above, so you can leave the keys out of the code.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Python</span>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre><span class="kw">import</span> anthropic
+<section id="tools"><h2><span>3</span>Connect your tools</h2>
+<p>slice reads your slice key from the Authorization header. Your own Anthropic key goes in <code>x-api-key</code> and slice forwards it. Each setup below sends both.</p>
+<h3><span class="cc"><svg class="ic" aria-hidden="true"><use href="#i-claude"/></svg></span> Claude Code</h3>
+<p>You need Claude Code on this machine and an Anthropic API key. Have both? Skip to the three variables.</p>
+<details><summary>Install Claude Code</summary><div class="term" data-t="Terminal"><pre data-os="mac linux">curl -fsSL https://claude.ai/install.sh | bash
+claude --version</pre><pre data-os="win">irm https://claude.ai/install.ps1 | iex
+claude --version</pre></div><p>Needs macOS 13, Windows 10 (1809) or Ubuntu 20.04 and newer. For Homebrew, WinGet and WSL, see the <a href="https://code.claude.com/docs/en/quickstart" target="_blank" rel="noopener">Claude Code quickstart</a>.</p></details>
+<details><summary>Get an Anthropic API key</summary><p>Open <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, sign in, click API keys, then Create key. Copy it once. It starts with <code>sk-ant-</code> and pays Anthropic for your requests. A claude.ai subscription does not give you a key and does not work through slice.</p></details>
+<p>Now set three variables in the shell where you run Claude Code. <code>slice use claude-code</code> prints the same lines with your slice key filled in.</p>
+<div class="term" data-t="Terminal"><pre data-os="mac linux">export ANTHROPIC_BASE_URL=https://api.sliceapp.dev
+export ANTHROPIC_API_KEY=<b>(your own Anthropic key)</b>
+export ANTHROPIC_AUTH_TOKEN=<b>(your slice key)</b></pre><pre data-os="win">$env:ANTHROPIC_BASE_URL="https://api.sliceapp.dev"
+$env:ANTHROPIC_API_KEY="<b>(your own Anthropic key)</b>"
+$env:ANTHROPIC_AUTH_TOKEN="<b>(your slice key)</b>"</pre></div>
+<div class="key"><p><b>Two keys, don't mix them up.</b> Delete the brackets when you paste, and paste only into your terminal.</p><p>Your Anthropic key starts <code>sk-ant-</code> and pays Anthropic.</p><p>Your slice key starts <code>slk_live_</code> and comes from slice login.</p></div>
+<p>The lines last only for the open terminal window. Set them again next time, or put them in your shell profile. Claude Code will note that env auth takes precedence over your claude.ai login. That is expected. Unset all three to go back to normal.</p>
+<div class="film"><figure data-i="03-slice-use" data-w="1344" data-h="212">After slice use claude-code</figure></div>
+<h3>Anthropic Python SDK</h3>
+<p>Give the client the slice address and both keys. It also reads the three variables above, so you can leave the keys out of the code.</p>
+<div class="term" data-t="Python"><pre>import anthropic
 
 client = anthropic.Anthropic(
-    base_url=<span class="st">"https://api.sliceapp.dev"</span>,
-    api_key=<span class="ph">"(your own Anthropic key)"</span>,
-    auth_token=<span class="ph">"(your slice key)"</span>,
+    base_url="https://api.sliceapp.dev",
+    api_key="<b>(your own Anthropic key)</b>",
+    auth_token="<b>(your slice key)</b>",
 )
 message = client.messages.create(
-    model=<span class="st">"claude-sonnet-5"</span>,
+    model="claude-sonnet-5",
     max_tokens=64,
-    messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"hi"</span>}],
+    messages=[{"role": "user", "content": "hi"}],
 )
-<span class="kw">print</span>(message.content[0].text)</pre>
-    </div>
-    <div class="fill">
-      <b>Fill in two things:</b> the same two keys as above. Delete the brackets and keep the quotes.
-    </div>
+print(message.content[0].text)</pre></div>
+<h3>curl</h3>
+<p>The same two headers by hand, using the variables you just set.</p>
+<div class="term" data-t="Terminal"><pre>curl https://api.sliceapp.dev/v1/messages \
+  -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" \
+  -H "x-api-key: $ANTHROPIC_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "content-type: application/json" \
+  -d '{"model":"claude-sonnet-5","max_tokens":64,"messages":[{"role":"user","content":"hi"}]}'</pre></div>
+<p>Run it twice. The first call is billed. The second comes from cache at $0, because slice keeps an answer for one hour. The answer may come from a cheaper model than you asked for, and its <code>model</code> field says which.</p>
+<div class="film"><figure data-i="03-curl-twice" data-w="2529" data-h="276">About 5 seconds, then under a tenth of one</figure><figure data-i="03-recent-calls" data-w="1702" data-h="434" class="lt">The repeat, marked cached at $0.00</figure></div>
+<h3>What slice sees and keeps</h3>
+<dl><div><dt>Passes through</dt><dd>Only the request your tool sends to the model. That can include code your tool puts in the prompt. slice never opens your files itself.</dd></div><div><dt>Kept</dt><dd>Model, tokens, cost, status and time, and possibly the first 4,000 characters of your prompt. Answers are cached for one hour.</dd></div><div><dt>Sent on to</dt><dd>The model that answers. If a cheap answer fails its check, the next model gets the same prompt, never more than three in all. Haiku can also read a request to sort it, check an answer or score a small sample.</dd></div><div><dt>Never kept</dt><dd>Your Anthropic key. It rides through to Anthropic and is not saved.</dd></div></dl>
+<p>The <a href="/privacy" target="_blank" rel="noopener">privacy page</a> has the full list, and you can check it in the <a href="https://github.com/jjk30/slice" target="_blank" rel="noopener">code on GitHub</a>.</p>
+</section>
 
-    <h3>curl</h3>
-    <p>The same two headers, by hand. This uses the variables from the Claude Code block.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre>curl https://api.sliceapp.dev/v1/messages \
-  -H <span class="st">"Authorization: Bearer $ANTHROPIC_AUTH_TOKEN"</span> \
-  -H <span class="st">"x-api-key: $ANTHROPIC_API_KEY"</span> \
-  -H <span class="st">"anthropic-version: 2023-06-01"</span> \
-  -H <span class="st">"content-type: application/json"</span> \
-  -d <span class="st">'{"model":"claude-sonnet-5","max_tokens":64,'</span> \
-     <span class="st">'"messages":[{"role":"user","content":"hi"}]}'</span></pre>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal: the same curl run twice</div>
-      <img src="img/03-curl-twice.png" width="2529" height="276" loading="lazy" alt="The same curl run twice, first 200 in about 5 seconds, then 200 in under a tenth of a second from cache">
-    </figure>
-    <p><b>Run it twice.</b> The first call is billed. The second call, with the same body, is served from cache at $0. slice keeps an answer for one hour.</p>
-    <p>The answer may come from a cheaper model than the one you asked for, and the <code>model</code> field in the answer says which: that is slice saving you money.</p>
-    <figure class="shot">
-      <div class="lab">Dashboard: Recent calls</div>
-      <img src="img/03-recent-calls.png" width="1702" height="434" loading="lazy" alt="Dashboard Recent calls panel showing a routed call with a cost and the repeat marked cached at $0.00">
-    </figure>
-  </section>
+<section id="ask"><h2><span>4</span>Ask slice from Claude Code</h2>
+<p>slice ships an MCP server, so you can ask about spend, rules and recent requests without leaving Claude Code.</p>
+<h3>Get the latest slice</h3><p>The list should show both <code>slice</code> and <code>slice-mcp</code>.</p>
+<div class="term" data-t="Terminal"><pre>pipx upgrade slice-gateway
+pipx list</pre></div>
+<h3>Add it to Claude Code</h3><p>Set the three variables from step 3 first. <code>-s user</code> makes it work from any folder.</p>
+<div class="term" data-t="Terminal"><pre data-os="mac linux">claude mcp add slice -s user -e SLICE_API_KEY=$ANTHROPIC_AUTH_TOKEN -- slice-mcp</pre><pre data-os="win">claude mcp add slice -s user -e SLICE_API_KEY=$env:ANTHROPIC_AUTH_TOKEN -- slice-mcp</pre></div>
+<p>To redo it, run <code>claude mcp remove slice -s user</code> first.</p>
+<h3>Start it and check the connection</h3>
+<p>Run <code>claude</code> in your project folder and pick Yes, I trust this folder. Ignore the yellow warning that both keys are set, because slice needs both. Then type <code>/mcp</code>. You should see slice, connected, 6 tools.</p>
+<div class="film"><figure data-i="mcp-01-install" data-w="1038" data-h="324">slice and slice-mcp installed</figure><figure data-i="mcp-02-add" data-w="1228" data-h="248">Server added</figure><figure data-i="mcp-03-trust" data-w="3448" data-h="516">Trust the folder</figure><figure data-i="mcp-04-connected" data-w="3456" data-h="380">Connected, 6 tools</figure><figure data-i="mcp-05-server" data-w="3456" data-h="494">Server details</figure><figure data-i="mcp-06-tools" data-w="3456" data-h="394">The six tools</figure></div>
+<h3>Ask it something</h3>
+<p>Try "what is my slice spend this month" or "what did my last 5 requests cost". It asks permission once per tool. Pick 2, Yes, and don't ask again.</p>
+<div class="film"><figure data-i="mcp-07-permission" data-w="3454" data-h="896">The permission prompt</figure><figure data-i="mcp-08-spend" data-w="2850" data-h="914">Your spend this month</figure><figure data-i="mcp-09-requests" data-w="3456" data-h="808">Your last five requests</figure></div>
+<p>Every request that says routed from opus-5 was answered by Haiku at a fraction of the cost.</p>
+<dl><div><dt><code>get_spend</code></dt><dd>This month's spend against your budget</dd></div><div><dt><code>get_recent_requests</code></dt><dd>Your last calls, with model, cost and time</dd></div><div><dt><code>get_eval_summary</code></dt><dd>The eval pass rate</dd></div><div><dt><code>list_rules</code></dt><dd>Your model-routing rules</dd></div><div><dt><code>add_rule</code></dt><dd>Add a routing rule</dd></div><div><dt><code>delete_rule</code></dt><dd>Remove a routing rule</dd></div></dl>
+</section>
 
-  <!-- 04 ASK SLICE FROM CLAUDE CODE -->
-  <section class="block" id="ask">
-    <h2><span class="no">04</span>Ask slice from Claude Code</h2>
-    <p class="say">Every step here works in the Mac Terminal, the Linux terminal, PowerShell on Windows, or the terminal inside VS Code. Same commands.</p>
-    <p>The pictures are from my Mac. Your username, folder names, times, and numbers will look different. That is fine.</p>
+<section id="spend"><h2><span>5</span>Watch spend</h2>
+<p>Sign in to the <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">dashboard</a> with GitHub. The first time, it asks for an email so slice can reach you.</p>
+<dl><div><dt>Spend this month</dt><dd>What your requests cost so far. It is an estimate from token counts at list prices; your Anthropic bill is the true figure. Cache hits count as $0, and the tile says if any request had no known price.</dd></div><div><dt>AWS bill this month</dt><dd>From Cost Explorer, with yesterday's total under it. Reads "not connected" until step 6.</dd></div><div><dt>Saved this month</dt><dd>For each successful request routed to a cheaper model: what the model you asked for would have cost, minus what you paid.</dd></div><div><dt>Requests</dt><dd>Calls this month, with how many were cache hits and how many were routed down.</dd></div><div><dt>Eval pass rate</dt><dd>The share of sampled routed-down answers that passed scoring afterwards.</dd></div></dl>
+<h3>The account cap</h3>
+<p>Every account starts on the default cap, $25 a month. Set your own under <b>Monthly budget cap</b> in Settings.</p>
+<style>.capb{position:relative;height:64px;border-radius:14px;background:#ffe4f1;margin-top:20px;overflow:hidden}.capb i{position:absolute;inset:0 20% 0 0;background:var(--pink)}.capb i+i{inset:0 0 0 80%;background:var(--cherry)}.capl{display:grid;grid-template-columns:4fr 1fr;gap:12px;font-size:15px;margin-top:8px}.capl b{display:block}.capl span+span{text-align:right}</style>
+<div class="capb" aria-hidden="true"><i></i><i></i></div><div class="capl"><span><b>At 80%</b>One warning email for the month. Nothing is blocked.</span><span><b>At 100%</b>Blocked</span></div>
+<p>A blocked request gets a 429 with <code>Monthly budget exceeded for this account.</code>, costs nothing and triggers a block email. The counter resets each month.</p>
+</section>
 
-    <p><b>1. Get the latest slice.</b> Upgrade the package, then list what pipx put on your machine. You should see both <code>slice</code> and <code>slice-mcp</code>.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> pipx upgrade slice-gateway
-<span class="dim">$</span> pipx list</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> pipx upgrade slice-gateway
-<span class="dim">&gt;</span> pipx list</pre>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal after pipx upgrade</div>
-      <img src="img/mcp-01-install.png" width="1038" height="324" loading="lazy" alt="Terminal after pipx upgrade slice-gateway, with pipx list showing slice and slice-mcp">
-    </figure>
-    <p>slice-mcp with no key prints a short error. That is expected. It just proves the command is installed.</p>
+<section id="aws"><h2><span>6</span>Connect AWS <img class="hl aws" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDMwNCAxODMiPjxzdHlsZSBpZD0ic3R5bGUxODU1IiB0eXBlPSJ0ZXh0L2NzcyI+LnN0MXtmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiNmOTB9PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMS42NjggLTEuMSkiIGlkPSJnMTg2NSI+PHBhdGggaWQ9InBhdGgxODU3IiBkPSJNODYuNCA2Ni40YzAgMy43LjQgNi43IDEuMSA4LjkuOCAyLjIgMS44IDQuNiAzLjIgNy4yLjUuOC43IDEuNi43IDIuMyAwIDEtLjYgMi0xLjkgM0w4My4yIDkyYy0uOS42LTEuOC45LTIuNi45LTEgMC0yLS41LTMtMS40LTEuNC0xLjUtMi42LTMuMS0zLjYtNC43LTEtMS43LTItMy42LTMuMS01LjktNy44IDkuMi0xNy42IDEzLjgtMjkuNCAxMy44LTguNCAwLTE1LjEtMi40LTIwLTcuMi00LjktNC44LTcuNC0xMS4yLTcuNC0xOS4yIDAtOC41IDMtMTUuNCA5LjEtMjAuNiA2LjEtNS4yIDE0LjItNy44IDI0LjUtNy44IDMuNCAwIDYuOS4zIDEwLjYuOCAzLjcuNSA3LjUgMS4zIDExLjUgMi4ydi03LjNjMC03LjYtMS42LTEyLjktNC43LTE2LTMuMi0zLjEtOC42LTQuNi0xNi4zLTQuNi0zLjUgMC03LjEuNC0xMC44IDEuMy0zLjcuOS03LjMgMi0xMC44IDMuNC0xLjYuNy0yLjggMS4xLTMuNSAxLjMtLjcuMi0xLjIuMy0xLjYuMy0xLjQgMC0yLjEtMS0yLjEtMy4xdi00LjljMC0xLjYuMi0yLjguNy0zLjUuNS0uNyAxLjQtMS40IDIuOC0yLjEgMy41LTEuOCA3LjctMy4zIDEyLjYtNC41QzQxIDEuOSA0Ni4yIDEuMyA1MS43IDEuM2MxMS45IDAgMjAuNiAyLjcgMjYuMiA4LjEgNS41IDUuNCA4LjMgMTMuNiA4LjMgMjQuNnYzMi40ek00NS44IDgxLjZjMy4zIDAgNi43LS42IDEwLjMtMS44IDMuNi0xLjIgNi44LTMuNCA5LjUtNi40IDEuNi0xLjkgMi44LTQgMy40LTYuNC42LTIuNCAxLTUuMyAxLTguN3YtNC4yYy0yLjktLjctNi0xLjMtOS4yLTEuNy0zLjItLjQtNi4zLS42LTkuNC0uNi02LjcgMC0xMS42IDEuMy0xNC45IDQtMy4zIDIuNy00LjkgNi41LTQuOSAxMS41IDAgNC43IDEuMiA4LjIgMy43IDEwLjYgMi40IDIuNSA1LjkgMy43IDEwLjUgMy43em04MC4zIDEwLjhjLTEuOCAwLTMtLjMtMy44LTEtLjgtLjYtMS41LTItMi4xLTMuOUw5Ni43IDEwLjJjLS42LTItLjktMy4zLS45LTQgMC0xLjYuOC0yLjUgMi40LTIuNWg5LjhjMS45IDAgMy4yLjMgMy45IDEgLjguNiAxLjQgMiAyIDMuOWwxNi44IDY2LjIgMTUuNi02Ni4yYy41LTIgMS4xLTMuMyAxLjktMy45LjgtLjYgMi4yLTEgNC0xaDhjMS45IDAgMy4yLjMgNCAxIC44LjYgMS41IDIgMS45IDMuOWwxNS44IDY3IDE3LjMtNjdjLjYtMiAxLjMtMy4zIDItMy45LjgtLjYgMi4xLTEgMy45LTFoOS4zYzEuNiAwIDIuNS44IDIuNSAyLjUgMCAuNS0uMSAxLS4yIDEuNi0uMS42LS4zIDEuNC0uNyAyLjVsLTI0LjEgNzcuM2MtLjYgMi0xLjMgMy4zLTIuMSAzLjktLjguNi0yLjEgMS0zLjggMWgtOC42Yy0xLjkgMC0zLjItLjMtNC0xLS44LS43LTEuNS0yLTEuOS00TDE1NiAyM2wtMTUuNCA2NC40Yy0uNSAyLTEuMSAzLjMtMS45IDQtLjguNy0yLjIgMS00IDF6bTEyOC41IDIuN2MtNS4yIDAtMTAuNC0uNi0xNS40LTEuOC01LTEuMi04LjktMi41LTExLjUtNC0xLjYtLjktMi43LTEuOS0zLjEtMi44LS40LS45LS42LTEuOS0uNi0yLjh2LTUuMWMwLTIuMS44LTMuMSAyLjMtMy4xLjYgMCAxLjIuMSAxLjguMy42LjIgMS41LjYgMi41IDEgMy40IDEuNSA3LjEgMi43IDExIDMuNSA0IC44IDcuOSAxLjIgMTEuOSAxLjIgNi4zIDAgMTEuMi0xLjEgMTQuNi0zLjMgMy40LTIuMiA1LjItNS40IDUuMi05LjUgMC0yLjgtLjktNS4xLTIuNy03LTEuOC0xLjktNS4yLTMuNi0xMC4xLTUuMkwyNDYgNTJjLTcuMy0yLjMtMTIuNy01LjctMTYtMTAuMi0zLjMtNC40LTUtOS4zLTUtMTQuNSAwLTQuMi45LTcuOSAyLjctMTEuMSAxLjgtMy4yIDQuMi02IDcuMi04LjIgMy0yLjMgNi40LTQgMTAuNC01LjIgNC0xLjIgOC4yLTEuNyAxMi42LTEuNyAyLjIgMCA0LjUuMSA2LjcuNCAyLjMuMyA0LjQuNyA2LjUgMS4xIDIgLjUgMy45IDEgNS43IDEuNiAxLjguNiAzLjIgMS4yIDQuMiAxLjggMS40LjggMi40IDEuNiAzIDIuNS42LjguOSAxLjkuOSAzLjN2NC43YzAgMi4xLS44IDMuMi0yLjMgMy4yLS44IDAtMi4xLS40LTMuOC0xLjItNS43LTIuNi0xMi4xLTMuOS0xOS4yLTMuOS01LjcgMC0xMC4yLjktMTMuMyAyLjgtMy4xIDEuOS00LjcgNC44LTQuNyA4LjkgMCAyLjggMSA1LjIgMyA3LjEgMiAxLjkgNS43IDMuOCAxMSA1LjVsMTQuMiA0LjVjNy4yIDIuMyAxMi40IDUuNSAxNS41IDkuNiAzLjEgNC4xIDQuNiA4LjggNC42IDE0IDAgNC4zLS45IDguMi0yLjYgMTEuNi0xLjggMy40LTQuMiA2LjQtNy4zIDguOC0zLjEgMi41LTYuOCA0LjMtMTEuMSA1LjYtNC41IDEuNC05LjIgMi4xLTE0LjMgMi4xeiIgZmlsbD0iIzI1MmYzZSIvPjxnIGlkPSJnMTg2MyI+PHBhdGggaWQ9InBhdGgxODU5IiBkPSJNMjczLjUgMTQzLjdjLTMyLjkgMjQuMy04MC43IDM3LjItMTIxLjggMzcuMi01Ny42IDAtMTA5LjUtMjEuMy0xNDguNy01Ni43LTMuMS0yLjgtLjMtNi42IDMuNC00LjQgNDIuNCAyNC42IDk0LjcgMzkuNSAxNDguOCAzOS41IDM2LjUgMCA3Ni42LTcuNiAxMTMuNS0yMy4yIDUuNS0yLjUgMTAuMiAzLjYgNC44IDcuNnoiIGNsYXNzPSJzdDEiLz48cGF0aCBpZD0icGF0aDE4NjEiIGQ9Ik0yODcuMiAxMjguMWMtNC4yLTUuNC0yNy44LTIuNi0zOC41LTEuMy0zLjIuNC0zLjctMi40LS44LTQuNSAxOC44LTEzLjIgNDkuNy05LjQgNTMuMy01IDMuNiA0LjUtMSAzNS40LTE4LjYgNTAuMi0yLjcgMi4zLTUuMyAxLjEtNC4xLTEuOSA0LTkuOSAxMi45LTMyLjIgOC43LTM3LjV6IiBjbGFzcz0ic3QxIi8+PC9nPjwvZz48L3N2Zz4=" alt=""></h2>
+<p>See your AWS bill next to your AI spend. slice also scans the account once a day for risks and waste, through a read-only role.</p>
+<ol class="l"><li>In the dashboard, open Settings and find Connect AWS (optional).</li><li>Click Create the read-only role in AWS. CloudFormation opens with the template and your External ID filled in.</li><li>Tick the box that acknowledges the IAM role, then click Create stack. It is named <code>slice-scanner-role</code>. You can <a href="https://github.com/jjk30/slice/blob/main/infra/user-onboarding/slice-readonly-role.yaml" target="_blank" rel="noopener">read the template</a> first.</li><li>When it shows <code>CREATE_COMPLETE</code>, open Outputs and copy the whole <code>RoleArn</code> line.</li><li>Paste it into Role ARN in Settings and click Connect. The status changes to connected.</li></ol>
+<div class="term" data-t="What a Role ARN looks like"><pre style="white-space:pre-wrap;overflow-wrap:anywhere">arn:aws:iam::<b>(your AWS account id)</b>:role/slice-scanner/<b>(the role name)</b></pre></div>
+<p>The first scan runs within about an hour, then once a day.</p>
+<div class="key"><p><b>It cannot change anything.</b> It cannot read a file in a bucket, a secret or a password. Only slice's AWS account, <code>194133064379</code>, can use the role, and only with your External ID.</p><p>To disconnect, delete the <code>slice-scanner-role</code> stack. Access ends the moment the role is gone.</p></div>
+<details><summary>Everything the role can read</summary><ul><li>Your S3 bucket list, and each bucket's ACL, policy, policy status, encryption and public access settings</li><li>Your account's public access block setting</li><li>EC2 security groups, volumes, snapshots, instances and Elastic IP addresses</li><li>CloudWatch metric statistics</li><li>IAM users, their access keys, when a key was last used, and attached policies</li><li>Cost Explorer cost and usage</li><li>Its own identity</li></ul></details>
+</section>
 
-    <p><b>2. Set your three keys.</b> These are the same three as the Claude Code section above. <code>slice use claude-code</code> prints them with your slice key filled in.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="kw">export</span> ANTHROPIC_BASE_URL=<span class="st">https://api.sliceapp.dev</span>
-<span class="kw">export</span> ANTHROPIC_API_KEY=<span class="ph">(your own Anthropic key)</span>
-<span class="kw">export</span> ANTHROPIC_AUTH_TOKEN=<span class="ph">(your slice key)</span></pre>
-<pre data-os="win" hidden><span class="kw">$env:</span>ANTHROPIC_BASE_URL=<span class="st">"https://api.sliceapp.dev"</span>
-<span class="kw">$env:</span>ANTHROPIC_API_KEY="<span class="ph">(your own Anthropic key)</span>"
-<span class="kw">$env:</span>ANTHROPIC_AUTH_TOKEN="<span class="ph">(your slice key)</span>"</pre>
-    </div>
-    <div class="fill">
-      <b>Do not mix the two keys up.</b>
-      <span>The Anthropic key starts <code>sk-ant-api</code> and comes from console.anthropic.com. It is the one that pays Anthropic.</span>
-      <span>The slice key starts <code>slk_live_</code> and comes from sliceapp.dev/settings. It is your slice login key.</span>
-      <span>These three lines last only for the open terminal window. Close it and you set them again, or put the three lines in your shell profile.</span>
-    </div>
-
-    <p><b>3. Register the MCP with Claude Code.</b> One command adds it. <code>-s user</code> means it works from any folder, not just the one you are in.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> claude mcp add slice -s user -e SLICE_API_KEY=$ANTHROPIC_AUTH_TOKEN -- slice-mcp</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> claude mcp add slice -s user -e SLICE_API_KEY=$env:ANTHROPIC_AUTH_TOKEN -- slice-mcp</pre>
-    </div>
-    <figure class="shot">
-      <div class="lab">Terminal after claude mcp add</div>
-      <img src="img/mcp-02-add.png" width="1228" height="248" loading="lazy" alt="Terminal after claude mcp add slice, confirming the slice MCP server was added">
-    </figure>
-    <p>If you ever need to redo it, run <code>claude mcp remove slice -s user</code> first.</p>
-
-    <p><b>4. Start Claude Code.</b> Run <code>claude</code> in your project folder. Two things you may see.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> claude</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> claude</pre>
-    </div>
-    <ul>
-      <li>A yellow warning that both ANTHROPIC_AUTH_TOKEN and ANTHROPIC_API_KEY are set. Ignore it. slice needs both. One is your slice key, one is your Anthropic key.</li>
-      <li>The first time in a folder, it asks "Is this a project you trust?". Pick <b>Yes, I trust this folder</b>.</li>
-    </ul>
-    <figure class="shot">
-      <div class="lab">Claude Code: trust this folder</div>
-      <img src="img/mcp-03-trust.png" width="3448" height="516" loading="lazy" alt="Claude Code asking Is this a project you trust, with Yes I trust this folder as the choice">
-    </figure>
-
-    <p><b>5. Check it is connected.</b> Type <code>/mcp</code> and press Enter. You should see <b>slice, connected, 6 tools</b>.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: /mcp shows slice connected</div>
-      <img src="img/mcp-04-connected.png" width="3456" height="380" loading="lazy" alt="Claude Code /mcp panel showing slice connected with 6 tools">
-    </figure>
-    <p>Press Enter on <b>slice</b> to see the details. The command is <code>slice-mcp</code>.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: the slice server details</div>
-      <img src="img/mcp-05-server.png" width="3456" height="494" loading="lazy" alt="Claude Code showing the slice server details, with the command slice-mcp">
-    </figure>
-    <p>Press Enter on <b>View tools</b> to see the six tools. Press Esc three times to get back to the prompt.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: the six slice tools</div>
-      <img src="img/mcp-06-tools.png" width="3456" height="394" loading="lazy" alt="Claude Code listing the six slice tools">
-    </figure>
-
-    <p><b>6. Ask it something.</b> Type <b>what is my slice spend this month</b>. The first time, it asks <b>Do you want to proceed?</b>.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: the permission prompt</div>
-      <img src="img/mcp-07-permission.png" width="3454" height="896" loading="lazy" alt="Claude Code asking Do you want to proceed before running a slice tool">
-    </figure>
-    <p>Pick <b>2, Yes, and don't ask again</b>, so it stops asking for that tool. Pick <b>1</b> to be asked every time. Pick <b>3</b> to say no. It asks once per tool, so you will see it again for the next tool. Then the answer.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: your spend this month</div>
-      <img src="img/mcp-08-spend.png" width="2850" height="914" loading="lazy" alt="Claude Code showing this month's slice spend against the budget">
-    </figure>
-
-    <p><b>7. Try another.</b> Type <b>what did my last 5 requests cost</b>.</p>
-    <figure class="shot">
-      <div class="lab">Claude Code: your last five requests</div>
-      <img src="img/mcp-09-requests.png" width="3456" height="808" loading="lazy" alt="Claude Code showing the last five requests with model, cost, and routed from">
-    </figure>
-    <p>Every request that says routed from opus-5 was answered by Haiku at a fraction of the cost. That is slice working.</p>
-
-    <h3>The six tools</h3>
-    <ul class="tight">
-      <li><code>get_spend</code>: this month's spend against your budget.</li>
-      <li><code>list_rules</code>: your model-routing rules.</li>
-      <li><code>get_recent_requests</code>: your last calls, with model, cost, and time.</li>
-      <li><code>get_eval_summary</code>: the eval pass rate.</li>
-      <li><code>add_rule</code>: add a routing rule.</li>
-      <li><code>delete_rule</code>: remove a routing rule.</li>
-    </ul>
-  </section>
-
-  <!-- 05 WATCH SPEND -->
-  <section class="block" id="spend">
-    <h2><span class="no">05</span>Watch spend</h2>
-    <p class="say">The dashboard is at <a href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">sliceapp.dev/dashboard</a>. Sign in with GitHub. The first time, it asks for an email so slice can reach you.</p>
-
-    <h3>The five tiles</h3>
-    <div class="tiles">
-      <div class="tile"><span class="k">spend this month</span><span class="v">What your requests through slice have cost so far this month. Cache hits count as $0. If a model has no price in slice's table, the tile says how many requests were left out. This number is slice's estimate, worked out from token counts at list prices, and your Anthropic bill is the true figure.</span></div>
-      <div class="tile"><span class="k">AWS bill this month</span><span class="v">Your AWS spend for the month so far, from Cost Explorer, with yesterday's total under it. It reads "not connected" until you connect AWS in step 05.</span></div>
-      <div class="tile"><span class="k">saved this month</span><span class="v">For each request slice routed to a cheaper model: what the model you asked for would have cost, minus what you paid. Only successful requests count.</span></div>
-      <div class="tile"><span class="k">requests</span><span class="v">How many calls went through slice this month, with how many were cache hits and how many were routed to a cheaper model.</span></div>
-      <div class="tile"><span class="k">eval pass rate</span><span class="v">slice scores a sample of the routed-down answers after the fact. This is the share that passed, and how many were scored.</span></div>
-    </div>
-
-    <h3>The account cap</h3>
-    <p>Every account starts on the default cap, $25 a month. Set your own under <b>Monthly budget cap</b> in Settings.</p>
-    <p>The <b>Account budget</b> panel shows what is used, the cap, and what is left.</p>
-    <ul>
-      <li><b>Near the cap.</b> When spend reaches 80% of the cap, slice sends one warning email for the month. Nothing is blocked yet.</li>
-      <li><b>At the cap.</b> slice blocks requests. A blocked request gets a 429 with the message <code>Monthly budget exceeded for this account.</code> and costs nothing. A block email goes out.</li>
-      <li><b>New month.</b> The counter resets on its own.</li>
-    </ul>
-  </section>
-
-  <!-- 06 CONNECT AWS -->
-  <section class="block" id="aws">
-    <h2><span class="no">06</span>Connect AWS</h2>
-    <p class="say">Optional. Connect a read-only role and the dashboard shows your AWS bill next to your AI spend. slice also scans the account once a day for risks and waste.</p>
-    <ol>
-      <li>In the dashboard, click <b>Settings</b>. Find <b>Connect AWS (optional)</b>.</li>
-      <li>Click <b>Create the read-only role in AWS</b>. It opens the CloudFormation quick-create page in your AWS account, with the template and your External ID already filled in. The stack is named <code>slice-scanner-role</code>.</li>
-      <li>Read the template if you like. It is in the repo at <a href="https://github.com/jjk30/slice/blob/main/infra/user-onboarding/slice-readonly-role.yaml" target="_blank" rel="noopener">infra/user-onboarding/slice-readonly-role.yaml</a>. Tick the box that acknowledges the stack creates an IAM role, then click <b>Create stack</b>.</li>
-      <li>When the stack shows <code>CREATE_COMPLETE</code>, open its <b>Outputs</b> tab and copy <code>RoleArn</code>.</li>
-      <li>Back in Settings, paste it into the <b>Role ARN</b> box and click <b>Connect</b>. slice assumes the role once to check it. The status changes to <b>connected</b>.</li>
-    </ol>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Role ARN</span>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre>arn:aws:iam::<span class="ph">(your AWS account id)</span>:role/slice-scanner/<span class="ph">(the name CloudFormation gave the role)</span></pre>
-    </div>
-    <div class="fill">
-      <b>Fill in two things:</b>
-      <span><code>(your AWS account id)</code>: the 12 digit number shown when you click your name at the top right of the AWS console.</span>
-      <span><code>(the name CloudFormation gave the role)</code>: on the Outputs tab of the stack once it finishes. Easiest: copy the whole ARN line from Outputs.</span>
-      <span>Delete the brackets when you paste.</span>
-    </div>
-    <p>The first scan runs within about an hour. After that, once a day.</p>
-
-    <h3>What the role can read</h3>
-    <ul class="tight">
-      <li>The list of your S3 buckets, and each bucket's ACL, policy, policy status, encryption, and public access settings.</li>
-      <li>Your account's public access block setting.</li>
-      <li>EC2 security groups, volumes, snapshots, instances, and Elastic IP addresses.</li>
-      <li>CloudWatch metric statistics.</li>
-      <li>IAM users, their access keys, when a key was last used, and the policies attached to a user.</li>
-      <li>Cost Explorer cost and usage.</li>
-      <li>Its own identity.</li>
-    </ul>
-    <p><b>It cannot change anything.</b> It cannot read a file in a bucket, a secret, or a password. Only slice's AWS account, <code>194133064379</code>, can assume the role, and only with your External ID.</p>
-    <p>To disconnect, delete the <code>slice-scanner-role</code> stack in CloudFormation. slice's access ends the moment the role is gone.</p>
-  </section>
-
-  <!-- 07 GITHUB ACTIONS -->
-  <section class="block" id="actions">
-    <h2><span class="no">07</span>GitHub Actions</h2>
-    <p class="say">There is no slice action. A workflow step can call the gateway with curl. Store two repository secrets: <code>SLICE_KEY</code> and <code>ANTHROPIC_API_KEY</code>.</p>
-    <p><b>Paste the key on its own.</b> When you paste a key into a GitHub secret, make sure nothing comes after it, no Enter and no space. A stray Enter breaks the request and slice answers 400 <b>Request body is not valid JSON</b>. On a Mac you can clean the clipboard first with <code>pbpaste | tr -d '\r\n ' | pbcopy</code>.</p>
-    <p><b>A key for CI.</b> Make it in the dashboard: open <b>Your slice key</b> and click <b>Create new key</b>. Copy it once. This revokes every other live key on the account, including your laptop's, so run <code>slice login</code> again afterwards. A CLI login does not revoke a dashboard key.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>.github/workflows/your-workflow.yml</span>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre>- name: Ask Claude through slice
+<section id="actions"><h2><span>7</span>GitHub Actions <svg class="hl" aria-hidden="true"><use href="#i-github"/></svg></h2>
+<p>There is no slice action to install. A workflow step calls the gateway with curl. Store two repository secrets: <code>SLICE_KEY</code> and <code>ANTHROPIC_API_KEY</code>.</p>
+<div class="key"><p><b>Making a key for CI signs out your laptop.</b> In the dashboard, open Your slice key and click Create new key. That revokes every other live key on the account, so run <code>slice login</code> again afterwards. A CLI login does not revoke a dashboard key.</p></div>
+<div class="term" data-t=".github/workflows/your-workflow.yml"><pre>- name: Ask Claude through slice
   env:
     ANTHROPIC_AUTH_TOKEN: ${{ secrets.SLICE_KEY }}
     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   run: |
     curl -sS https://api.sliceapp.dev/v1/messages \
-      -H <span class="st">"Authorization: Bearer $ANTHROPIC_AUTH_TOKEN"</span> \
-      -H <span class="st">"x-api-key: $ANTHROPIC_API_KEY"</span> \
-      -H <span class="st">"anthropic-version: 2023-06-01"</span> \
-      -H <span class="st">"content-type: application/json"</span> \
-      -d <span class="st">'{"model":"claude-sonnet-5","max_tokens":64,"messages":[{"role":"user","content":"hi"}]}'</span></pre>
-    </div>
-    <p>Every call from CI shows up in the dashboard and counts against the same account cap.</p>
-  </section>
+      -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" \
+      -H "x-api-key: $ANTHROPIC_API_KEY" \
+      -H "anthropic-version: 2023-06-01" \
+      -H "content-type: application/json" \
+      -d '{"model":"claude-sonnet-5","max_tokens":64,"messages":[{"role":"user","content":"hi"}]}'</pre></div>
+<p>CI calls show up in the dashboard and count against the same cap.</p>
+<details><summary>400 Request body is not valid JSON</summary><p>A stray Enter or space came along when you pasted the key into the GitHub secret. Paste it again with nothing after it.<span data-os="mac"> On a Mac, clean the clipboard first with <code>pbpaste | tr -d '\r\n ' | pbcopy</code>.</span></p></details>
+</section>
 
-  <!-- 08 ALERT EMAILS -->
-  <section class="block" id="alerts">
-    <h2><span class="no">08</span>Alert emails</h2>
-    <p class="say">slice scans a connected AWS account once a day. When a scan finds new high-risk items, you get one email about them, at most one an hour. The budget warning and the block from step 04 arrive the same way.</p>
-    <p>Each finding is three short lines: what it is, why it matters, and the first thing to do. Then a <b>Read more</b> link to the AWS doc page for that check. Here is one:</p>
-    <figure class="shot">
-      <div class="lab">Gmail: the alert email</div>
-      <img src="img/07-alert-email.png" width="2560" height="800" loading="lazy" alt="A slice alert email in Gmail with two findings, each three lines and a Read more link, and the AI footer">
-      <figcaption>Taken from my Gmail. Your findings and numbers will differ.</figcaption>
-    </figure>
-    <p>Every email ends with the same line: <b>slice is an AI. Please double check before you change anything in AWS.</b></p>
-    <p>Some findings are on purpose, like a bucket that serves a public website. Open the <b>AWS findings</b> panel on the dashboard and turn on the <b>expected</b> switch for that finding. It stays in the list, muted, and leaves the emails until you turn the switch off.</p>
+<section id="alerts"><h2><span>8</span>Alert emails <svg class="hl" style="width:1.2em;height:.9em" aria-hidden="true"><use href="#i-gmail"/></svg></h2>
+<p>When a daily AWS scan finds new high-risk items, you get one email, at most one an hour. Budget warnings and blocks from step 5 arrive the same way.</p>
+<p>Each finding is three short lines: what it is, why it matters and the first thing to do, plus a link to the AWS doc page. slice is an AI, so double check before you change anything in AWS.</p>
+<p>Some findings are on purpose, like a bucket that serves a public website. Turn on the expected switch for it in the AWS findings panel. It stays in the list, muted, and leaves the emails.</p>
+<h3>Reply with a question</h3>
+<p>Reply from the email you saved in Settings and ask about your own account, such as how much you spent this month or what a finding means. slice answers from your own data in under 150 words, says so when it doesn't have a number, and never sends commands to run. It does not break costs down by week. Anything off topic gets a one-line no.</p>
+<div class="film"><figure data-i="07-alert-email" data-w="2560" data-h="800" class="lt">An alert with two findings</figure><figure data-i="07-reply-own-data" data-w="2808" data-h="904" class="lt">A question about your account</figure><figure data-i="07-reply-general" data-w="2794" data-h="1330" class="lt">A general AWS question</figure><figure data-i="07-reply-blocked" data-w="2838" data-h="838" class="lt">Off topic, politely refused</figure></div>
+</section>
 
-    <h3>Reply with a question</h3>
-    <p>Reply to the email with a question about your own account. For example, how much you spent this month, or what a finding means. slice does not break costs down by week. Send it from the email you saved in Settings. slice answers from your own slice data, in plain words, under 150 words. It never sends commands or scripts to run. If it does not have the number, it says so.</p>
-    <figure class="shot">
-      <div class="lab">Gmail: a question about your own account</div>
-      <img src="img/07-reply-own-data.png" width="2808" height="904" loading="lazy" alt="A reply asking how much was spent this month, and slice's answer from the account's own data">
-    </figure>
-    <figure class="shot">
-      <div class="lab">Gmail: a general AWS question</div>
-      <img src="img/07-reply-general.png" width="2794" height="1330" loading="lazy" alt="A general AWS question about NAT gateway cost, and slice's answer marked as general advice">
-    </figure>
-    <p>Anything off topic gets one line back: <b>Sorry, I can't help with that here.</b></p>
-    <figure class="shot">
-      <div class="lab">Gmail: blocked by NeMo Guardrails</div>
-      <img src="img/07-reply-blocked.png" width="2838" height="838" loading="lazy" alt="An off topic question and slice's one line refusal">
-    </figure>
-  </section>
-
-  <!-- 09 UNINSTALL -->
-  <section class="block" id="uninstall">
-    <h2><span class="no">09</span>Uninstall and revoke</h2>
-    <p class="say">Remove the CLI and its saved key, then revoke the key on the server.</p>
-    <div class="term">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>Terminal</span>
-        <div class="tabs" role="tablist" aria-label="Operating system"><button class="tab on" type="button" role="tab" aria-selected="true" data-os="mac"><img class="ti mac" src="apple.png" alt="" width="16" height="16">Mac</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="linux"><img class="ti" src="tux.png" alt="" width="16" height="16">Linux</button><button class="tab" type="button" role="tab" aria-selected="false" data-os="win"><img class="ti" src="windows.svg" alt="" width="16" height="16">Windows</button></div>
-        <button class="copy" type="button" aria-label="Copy command">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg>
-          <svg class="ic-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
-      </div>
-<pre data-os="mac linux"><span class="dim">$</span> pipx uninstall slice-gateway
-<span class="dim">$</span> rm -rf ~/.slice</pre>
-<pre data-os="win" hidden><span class="dim">&gt;</span> pipx uninstall slice-gateway
-<span class="dim">&gt;</span> Remove-Item -Recurse -Force ~\.slice</pre>
-    </div>
-    <ol>
-      <li><b>Revoke the key.</b> In the dashboard, open <b>Your slice key</b> and click <b>Create new key</b>. That revokes every live key on the account, including the one from your machine. The new key is shown once. Close it without saving it, and nothing can use it.</li>
-      <li><b>Unset the variables.</b> Remove <code>ANTHROPIC_BASE_URL</code>, <code>ANTHROPIC_API_KEY</code>, and <code>ANTHROPIC_AUTH_TOKEN</code> from your shell, so your tools talk to Anthropic directly again.</li>
-      <li><b>Stop AWS access.</b> If you connected AWS, delete the <code>slice-scanner-role</code> stack in CloudFormation.</li>
-      <li><b>Sign out.</b> Click <b>Log out</b> in the dashboard header.</li>
-    </ol>
-  </section>
-
-  <!-- FINAL -->
-  <section class="final">
-    <h2>That is the whole setup.</h2>
-    <p>Free and open source. Read the code, or run it on your own box.</p>
-    <div class="act" style="margin-bottom:0">
-      <a class="btn" href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>Open the dashboard
-      </a>
-    </div>
-    <p class="note" style="margin-top:16px"><a href="https://github.com/jjk30/slice" target="_blank" rel="noopener">github.com/jjk30/slice</a></p>
-  </section>
-
-  <footer>
-    <span>slice · the AI &amp; cloud cost gateway</span>
-  </footer>
-  </div>
+<section id="uninstall"><h2><span>9</span>Uninstall and revoke</h2>
+<p>Remove the CLI and its saved key.</p>
+<div class="term" data-t="Terminal"><pre data-os="mac linux">pipx uninstall slice-gateway
+rm -rf ~/.slice</pre><pre data-os="win">pipx uninstall slice-gateway
+Remove-Item -Recurse -Force ~\.slice</pre></div>
+<p>Then close the other doors:</p>
+<ul><li><b>Revoke the key.</b> In the dashboard, open Your slice key and click Create new key. That revokes every live key on the account. Close the new one without saving it and nothing can use it.</li><li><b>Unset the variables.</b> Remove <code>ANTHROPIC_BASE_URL</code>, <code>ANTHROPIC_API_KEY</code> and <code>ANTHROPIC_AUTH_TOKEN</code> so your tools talk to Anthropic directly again.</li><li><b>Stop AWS access.</b> Delete the <code>slice-scanner-role</code> stack in CloudFormation.</li><li><b>Sign out.</b> Click Log out in the dashboard header.</li></ul>
+</section>
 </div>
+</main>
+
+<style>
+footer{position:relative;background:var(--ink);color:#fff;padding:clamp(64px,8vw,120px) max(5vw,18px) 40px}
+footer h2{font-size:clamp(36px,6vw,88px)}
+footer div{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:34px}
+footer .btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:99px;background:var(--pink);color:var(--ink);font-weight:600;text-decoration:none}
+footer .btn:hover{background:#fff}
+footer div+div{margin-top:70px;gap:10px}footer .lg{width:40px;height:40px}
+</style>
+<footer><h2>That is the whole setup.</h2>
+<div><a class="btn" href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Open the dashboard</a><a href="https://github.com/jjk30/slice" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg> Read the code on GitHub</a></div>
+<div><i class="lg"></i>slice, the AI and cloud cost gateway. Free and open source. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div></footer>
+<dialog id="big" aria-label="Screenshot"><img alt=""><button>Close</button></dialog>
 
 <script>
-(function(){
-  function legacy(text){
-    return new Promise(function(ok,fail){
-      var ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
-      ta.style.position='fixed'; ta.style.top='-1000px'; document.body.appendChild(ta); ta.select();
-      var done=false;
-      try{ done=document.execCommand('copy'); }catch(e){ done=false; }
-      document.body.removeChild(ta);
-      if(done) ok(); else fail(new Error('copy failed'));
-    });
-  }
-  function put(text){
-    // The clipboard API needs a secure context and a user gesture; when it is missing or
-    // refuses, fall back to the older select-and-copy path before giving up.
-    if(navigator.clipboard && window.isSecureContext){
-      return navigator.clipboard.writeText(text).catch(function(){ return legacy(text); });
-    }
-    return legacy(text);
-  }
-  document.querySelectorAll('.term .copy').forEach(function(btn){
-    var timer;
-    btn.addEventListener('click',function(){
-      var term=btn.closest('.term');
-      var pre=term&&term.querySelector('pre:not([hidden])');
-      var text=pre?pre.textContent:'';
-      // Strip the leading "$ " or "> " prompt marker from any command line so the copied
-      // text is runnable; other lines (output, exports, comments) are untouched.
-      text=text.split('\n').map(function(l){return l.replace(/^[$>] ?/,'');}).join('\n');
-      put(text).then(function(){
-        btn.classList.add('done'); btn.setAttribute('aria-label','Copied');
-      }).catch(function(){
-        btn.setAttribute('aria-label','Copy failed');
-      });
-      clearTimeout(timer);
-      timer=setTimeout(function(){ btn.classList.remove('done'); btn.setAttribute('aria-label','Copy command'); },1600);
-    });
-  });
-  // One OS choice for the whole page: picking a tab on any block switches every block.
-  function pick(os){
-    document.querySelectorAll('.term [data-os], .fill[data-os], .term.see[data-os]').forEach(function(el){
-      var mine=el.getAttribute('data-os').split(' ').indexOf(os)>=0;
-      if(el.classList.contains('tab')){ el.classList.toggle('on',mine); el.setAttribute('aria-selected',mine?'true':'false'); }
-      else{ el.hidden=!mine; }
-    });
-  }
-  document.querySelectorAll('.term .tab').forEach(function(tab){
-    tab.addEventListener('click',function(){ pick(tab.getAttribute('data-os')); });
-  });
-  pick('mac');
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const names={install:'Install',login:'Log in',tools:'Connect your tools',ask:'Ask slice in Claude Code',spend:'Watch spend',aws:'Connect AWS',actions:'GitHub Actions',alerts:'Alert emails',uninstall:'Uninstall'},ids=Object.keys(names);
 
-  // Step rail: mark the step whose section has passed the reading line as active,
-  // so the reader always sees where they are without scrolling back up.
-  var stepLinks=[].slice.call(document.querySelectorAll('.steps a'));
-  var sections=stepLinks.map(function(a){
-    return document.getElementById(a.getAttribute('href').slice(1));
-  });
-  function spy(){
-    var line=window.scrollY+120, current=0;
-    for(var i=0;i<sections.length;i++){
-      if(sections[i] && sections[i].offsetTop<=line) current=i; else break;
-    }
-    stepLinks.forEach(function(a,i){ a.classList.toggle('active',i===current); });
-  }
-  var ticking=false;
-  window.addEventListener('scroll',function(){
-    if(ticking) return;
-    ticking=true;
-    window.requestAnimationFrame(function(){ spy(); ticking=false; });
-  },{passive:true});
-  spy();
-})();
+/* ---- the cake: one layer per step, in the logo's ink-outline style ---- */
+{
+  const cx=240,rx=182,ry=34,ink='#33071b',col=['#ff86d3','#fed6a6','#ff86d3','#fed6a6','#ff86d3','#fed6a6','#ff86d3','#fed6a6'],dk=['#ee56bd','#e9b67f'];
+  const hs=[70,60,60,44,44,44,44,44],band=(x,y,w,e,h)=>`M${x-w} ${y}V${y+h}A${w} ${e} 0 0 0 ${x+w} ${y+h}V${y}A${w} ${e} 0 0 1 ${x-w} ${y}Z`;
+  let y=158,seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,ys=hs.map(h=>{const t=y;y+=h;return t}),end=y;
+  const label=(i,yy,s)=>`<path id="c${i}" d="M${cx-rx} ${yy}A${rx} ${ry} 0 0 0 ${cx+rx} ${yy}" fill="none"/><text font-size="${s}" text-anchor="middle"><textPath href="#c${i}" startOffset="50%">${i+1}\u2002${names[ids[i]]}</textPath></text>`;
+  let layers='';
+  for(let i=7;i>=0;i--){const t=ys[i],h=hs[i],c=col[i],d=dk[i%2];let dots='';
+    if(i%2)for(let k=0;k<16;k++){const a=(.08+rnd()*.84)*Math.PI,X=cx-rx*Math.cos(a),Y=t+ry*Math.sin(a)+7+rnd()*(h-14);dots+=`<ellipse cx="${X}" cy="${Y}" rx="${2+rnd()*3}" ry="2" fill="${d}"/>`}
+    layers+=`<g class="in" style="animation-delay:${(7-i)*.07}s"><a class="ly" href="#${ids[i]}" data-k="${ids[i]}" aria-label="Step ${i+1}: ${names[ids[i]]}">
+      <ellipse cx="${cx}" cy="${t}" rx="${rx}" ry="${ry}" fill="#fff4fa" stroke="${ink}" stroke-width="5"/>
+      <path class="bd" d="${band(cx,t,rx,ry,h)}" fill="${c}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>
+      ${i%2?'':`<path d="M${cx-rx+3} ${t+h-9}V${t+h}A${rx-3} ${ry} 0 0 0 ${cx+rx-3} ${t+h}V${t+h-9}A${rx-3} ${ry} 0 0 1 ${cx-rx+3} ${t+h-9}Z" fill="${d}"/>`}${dots}
+      ${label(i,t+(i?h*.5+6:h*.5+20),i<3?21:18)}</a></g>`}
+  // icing with drips that keep clear of the label
+  const drip=[[.1,30,.055],[.2,46,.045],[.3,18,.05],[.42,12,.06],[.56,16,.05],[.68,12,.06],[.77,42,.045],[.9,12,.055]],T=ys[0]-22;
+  let pts='';for(let i=0;i<=240;i++){const u=i/240,a=u*Math.PI;let L=16;for(const[c,l,w]of drip)L=Math.max(L,16+l*Math.exp(-(((u-c)/w)**4)));pts+=`L${(cx-(rx+7)*Math.cos(a)).toFixed(1)} ${(T+ry*Math.sin(a)+L).toFixed(1)}`}
+  const icing=`<path d="M${cx-rx-7} ${T}${pts}V${T}A${rx+7} ${ry+5} 0 0 0 ${cx-rx-7} ${T}Z" fill="#fff" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><path d="M${cx-rx+22} ${T+8}A${rx-10} ${ry-6} 0 0 0 ${cx-20} ${T+30}" fill="none" stroke="#f8d5f1" stroke-width="6" stroke-linecap="round"/>`;
+  const by=T-43,ch=(f)=>f?`<path d="M${cx+2} ${by-24}C${cx} ${by-52} ${cx-14} ${by-68} ${cx-34} ${by-74}" fill="none" stroke="${ink}" stroke-width="14" stroke-linecap="round"/><path d="M${cx+1} ${by-34}C${cx-3} ${by-54} ${cx-14} ${by-66} ${cx-34} ${by-74}" fill="none" stroke="#48cf3c" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${by}" r="36" fill="#ff3f64" stroke="${ink}" stroke-width="5"/><path d="M${cx-31} ${by+12}A34 34 0 0 0 ${cx+31} ${by+12}Q${cx} ${by+26} ${cx-31} ${by+12}Z" fill="#e2003d"/><ellipse cx="${cx-16}" cy="${by-12}" rx="9" ry="12" fill="#ff8ea8" transform="rotate(35 ${cx-16} ${by-12})"/><path d="M${cx-10} ${by-22}Q${cx+2} ${by-14} ${cx+13} ${by-23}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`
+    :'';
+  let spr='';for(let n=0;n<46;){const a=rnd()*Math.PI*2,q=.3+.6*Math.sqrt(rnd()),X=cx+rx*q*Math.cos(a),Y=T+(ry-2)*q*Math.sin(a),w=rnd()*3;
+    if(Math.abs(X-cx)<62&&Y>T-34)continue; // leave room for the cherry
+    spr+=`<line x1="${X-6*Math.cos(w)}" y1="${Y-3.5*Math.sin(w)}" x2="${X+6*Math.cos(w)}" y2="${Y+3.5*Math.sin(w)}" stroke="${['#ff3d94','#c70f2f','#ffb700','#3aa6cf','#6a1b9a'][n%5]}" stroke-width="5" stroke-linecap="round" style="transition-delay:${(n%6*.05).toFixed(2)}s"/>`;n++}
+  const puff=`<path d="M${cx-46} ${T+12}Q${cx-58} ${T-10} ${cx-34} ${T-12}Q${cx-26} ${T-26} ${cx} ${T-14}Q${cx+26} ${T-26} ${cx+34} ${T-12}Q${cx+58} ${T-10} ${cx+46} ${T+12}Q${cx} ${T+26} ${cx-46} ${T+12}Z" fill="#fff" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>`;
+  const pl=`<a class="pl" href="#uninstall" data-k="uninstall" aria-label="Step 9: Uninstall"><ellipse cx="${cx}" cy="${end+22}" rx="232" ry="46" fill="#fff" stroke="${ink}" stroke-width="5"/><path class="bd" d="M8 ${end+22}A232 46 0 0 0 472 ${end+22}V${end+34}A232 50 0 0 1 8 ${end+34}Z" fill="#f8d5f1" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${end+16}" rx="194" ry="34" fill="#f8d5f1"/><text x="${cx}" y="${end+112}" text-anchor="middle" font-size="18">9\u2002Uninstall</text></a>`;
+  $('#cake').innerHTML=pl+`<g id="stack">${layers}<g class="in" style="animation-delay:.6s;pointer-events:none">${icing}<g id="spr">${spr}</g><g id="cherry">${ch(1)}</g>${puff}</g></g>`;
+}
+$('#chips').innerHTML=ids.map((k,i)=>`<a href="#${k}" data-k="${k}">${i+1} ${names[k]}</a>`).join('');
+
+/* ---- operating system, chosen once for the whole page ---- */
+const setOS=o=>{root.dataset.os=o;$$('[data-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===o))};
+$$('.term').forEach(t=>{const pres=[...t.querySelectorAll('pre')],b=document.createElement('div');b.className='bar';
+  b.innerHTML=`<span></span>${pres.length>1?$$('.os [data-set]').map(o=>`<button data-set="${o.dataset.set}">${o.innerHTML}</button>`).join(''):''}<button class="cp">Copy</button>`;
+  b.firstChild.textContent=t.dataset.t;t.prepend(b);pres.forEach(p=>p.tabIndex=0);
+  b.querySelector('.cp').onclick=async e=>{const c=e.currentTarget,p=pres.find(p=>p.offsetParent);
+    try{await navigator.clipboard.writeText(p.textContent);c.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);c.textContent='Selected'}
+    setTimeout(()=>c.textContent='Copy',1600)}});
+$$('[data-set]').forEach(b=>b.addEventListener('click',()=>{const y=b.getBoundingClientRect().top;setOS(b.dataset.set);save('slice-os',b.dataset.set);
+  scrollBy({top:b.getBoundingClientRect().top-y,behavior:'instant'})})); // keep the clicked block in place
+const ua=navigator.userAgent;setOS(load('slice-os',null)||(/Windows/.test(ua)?'win':/Linux|X11/.test(ua)&&!/Android/.test(ua)?'linux':'mac'));
+
+/* ---- screenshots ---- */
+const big=$('#big');
+$$('.film figure').forEach(f=>{const t=f.textContent,s=`img/${f.dataset.i}.png`;f.innerHTML=`<button aria-label="Enlarge: ${t}"><img src="${s}" alt="${t}" width="${f.dataset.w}" height="${f.dataset.h}" loading="lazy"></button><figcaption>${t}</figcaption>`;
+  f.firstChild.onclick=()=>{const i=big.querySelector('img');i.src=s;i.alt=t;big.showModal()}});
+big.addEventListener('click',e=>{if(e.target.tagName!=='IMG')big.close()});
+
+/* ---- which layer slides out ---- */
+let cur;const secs=ids.map(k=>$('#'+k));
+const spy=()=>{let k=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.42)k=s.id});if(k===cur)return;cur=k;
+  $$('#cake .ly,#chips a').forEach(a=>{a.classList.toggle('on',a.dataset.k===k);a.dataset.k===k?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current')});
+  $('#cake').classList.toggle('lift',k==='uninstall');
+  const n=(ids.indexOf(k)+1)*46/ids.length;$$('#spr line').forEach((l,i)=>l.classList.toggle('v',i<n)); // a few more sprinkles with every step
+  const c=$('#chips .on');if(c)$('#chips').scrollTo({left:c.offsetLeft-30,behavior:calm?'instant':'smooth'})};
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
+}
+</script>
+<style>
+#pv{border:0;padding:0;margin:auto;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100svh - 32px);overflow:auto;border-radius:26px;background:#fff;color:var(--ink)}
+#pv::backdrop{background:rgba(51,7,27,.72)}
+#pv[open]{animation:pvin .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pvin{from{transform:translateY(60px) rotate(-3deg);opacity:0}}
+#pv .hd{background:var(--pink);padding:22px 26px 20px;display:flex;align-items:center;gap:16px}
+#pv .hd .lg{width:64px;height:64px}
+#pv h2{font-size:27px;line-height:1.08}
+#pv .bd{padding:22px 26px 26px}
+#pv ul{margin:0;padding:0;list-style:none;display:grid;gap:12px;max-width:none}
+#pv b{display:block}
+#pv .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:24px}
+#pv .go .ok{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+#pv .go .ok:hover{background:var(--cherry)}
+#pv .go button{margin:0;min-height:44px;padding:0 6px;border:0;background:none;color:inherit;font:600 16px "Instrument Sans",sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+#pv .pp{margin-top:16px;font-size:15px}
+</style>
+<dialog id="pv" aria-labelledby="pvt">
+  <div class="hd"><i class="lg"></i><h2 id="pvt">Before you open the dashboard</h2></div>
+  <div class="bd">
+    <ul>
+      <li><b>What slice keeps</b>Your GitHub username, your email, and the model, tokens and cost of each request. The start of a prompt may be kept too.</li>
+      <li><b>What it never keeps</b>Your Anthropic key or your GitHub password.</li>
+      <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
+    </ul>
+    <p class="pp"><a href="/privacy" target="_blank" rel="noopener">Read the full privacy page</a></p>
+    <div class="go"><a class="ok" id="pvgo" autofocus href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Continue to the dashboard</a><button id="pvno">Not now</button></div>
+  </div>
+</dialog>
+<script>
+{ // the privacy note shows before the first trip to the dashboard, then stays out of the way
+  const d=document.getElementById('pv'),go=document.getElementById('pvgo'),K='slice-privacy-seen';
+  let seen=false;try{seen=localStorage.getItem(K)==='1'}catch{}
+  document.querySelectorAll('a[href="https://sliceapp.dev/dashboard"]').forEach(a=>{if(a===go)return;
+    a.addEventListener('click',e=>{if(seen||!d.showModal)return;e.preventDefault();d.showModal()})});
+  go.addEventListener('click',()=>{seen=true;try{localStorage.setItem(K,'1')}catch{}d.close()});
+  document.getElementById('pvno').addEventListener('click',()=>d.close());
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+}
 </script>
 </body>
 </html>
