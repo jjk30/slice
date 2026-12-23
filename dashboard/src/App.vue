@@ -563,6 +563,7 @@ const firstRequest = computed(() => quietMonth.value && recentChecked.value && r
 
 .header .brand {
   margin-right: auto;
+  min-height: 44px;
 }
 
 .nav {
@@ -637,15 +638,33 @@ const firstRequest = computed(() => quietMonth.value && recentChecked.value && r
   }
 }
 
-@media (max-width: 560px) {
-  .header {
-    gap: 2px 16px;
-    font-size: 15px;
-  }
-
+/* Phones either way up: the header stays on one line. */
+@media (max-width: 760px) {
   .month,
   .account {
     display: none;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .header {
+    padding-block: 6px 0;
+  }
+
+  .numbers {
+    padding-block: 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .header {
+    flex-wrap: nowrap;
+    gap: 14px;
+    font-size: 15px;
+  }
+
+  .nav {
+    white-space: nowrap;
   }
 
   .numbers > :deep(*) {
@@ -654,6 +673,30 @@ const firstRequest = computed(() => quietMonth.value && recentChecked.value && r
 
   .numbers > :deep(:nth-child(odd):not(:first-child)) {
     padding-left: 14px;
+  }
+}
+
+/* A folded phone: the cake alone is logo enough. */
+@media (max-width: 319px) {
+  .header .brand {
+    font-size: 0 !important;
+  }
+}
+
+@media (max-width: 379px) {
+  .header {
+    gap: 11px;
+    font-size: 14px;
+  }
+
+  .header .brand {
+    gap: 6px;
+    font-size: 21px;
+  }
+
+  .header .brand-logo {
+    width: 32px;
+    height: 32px;
   }
 }
 </style>

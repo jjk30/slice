@@ -277,3 +277,40 @@ def test_footer_drawing_never_covers_a_link(index):
     assert "#word{pointer-events:none}" in index
     row = re.search(r"footer \.row\{([^}]*)\}", index).group(1)
     assert "position:relative" in row and "z-index:1" in row
+
+
+# --- Phones -------------------------------------------------------------------
+
+SIDEWAYS = r"@media ?\(max-height: ?520px\) and \(min-aspect-ratio: ?4/3\)"
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_page_is_laid_out_for_phones_both_ways_up(name):
+    page = _read(name)
+    assert "viewport-fit=cover" in page and "env(safe-area-inset-left)" in page
+    assert re.search(SIDEWAYS, page), "no layout for a phone on its side"
+
+
+@pytest.mark.parametrize("name", ["index", "how-to"])
+def test_privacy_answers_stay_on_screen(name):
+    """On a short screen the words scroll; the question and its two answers do not."""
+    note = re.search(r'<dialog id="pv".*?</dialog>', _read(name), re.S).group(0)
+    body, foot = note.split('<div class="ft">')
+    assert "What slice keeps" in body and "Yes, I agree" not in body
+    assert "Is that OK with you?" in foot and ">Yes, I agree</a>" in foot and ">No</button>" in foot
+
+
+def test_front_page_camera_and_styles_agree_on_when_to_stack(index):
+    """The words and the 3D cake switch layout together, or they end up on top of each other."""
+    query = "(max-width:1100px) and (max-aspect-ratio:4/3)"
+    assert f"@media {query}{{" in index and f"matchMedia('{query}')" in index
+
+
+def test_front_page_cake_labels_cannot_widen_the_page(index):
+    """Turning a phone upright once left the page as wide as it was on its side: hidden cake
+    labels kept their old place outside the screen. Their layer clips them now."""
+    layer = re.search(r"#tags\{([^}]*)\}", index).group(1)
+    assert "overflow:hidden;overflow:clip" in layer and "height:100svh" in layer
+    # Labels are also moved apart before they are shown, so none covers another.
+    assert "settle(tg.tier" in index
+

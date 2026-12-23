@@ -57,4 +57,19 @@ p {
   max-width: 30em;
   font-size: 17px;
 }
+
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .cake {
+    width: 110px;
+    height: 110px;
+  }
+
+  h1 {
+    margin-top: 14px;
+  }
+
+  p {
+    margin-top: 8px;
+  }
+}
 </style>

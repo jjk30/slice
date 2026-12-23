@@ -192,7 +192,7 @@ h1 {
   justify-self: center;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 820px) and (max-aspect-ratio: 1/1) {
   .budget {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -205,6 +205,55 @@ h1 {
   .tokens {
     justify-content: flex-start;
     gap: 10px 28px;
+  }
+}
+
+/* A phone on its side: words and cake side by side, both inside one screen. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .budget {
+    gap: 10px 4vw;
+    padding-block: 4px 22px;
+  }
+
+  h1 {
+    font-size: clamp(19px, 2.5vw, 26px);
+  }
+
+  .left {
+    margin-bottom: 6px;
+    font-size: min(clamp(44px, 8.2vw, 76px), 100cqi / (var(--chars) * .75));
+  }
+
+  .say {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .note {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .token-title {
+    margin-top: 10px;
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .tokens {
+    margin-top: 4px;
+    gap: 6px 14px;
+    font-size: 13px;
+  }
+
+  .tokens b {
+    font-size: 16px;
+  }
+
+  .cake-box {
+    max-width: calc((100svh - 80px) * 1.35);
   }
 }
 </style>

@@ -114,7 +114,8 @@ code, pre {
 .wrap {
   max-width: 1240px;
   margin-inline: auto;
-  padding-inline: max(4vw, 18px);
+  /* The last two keep words clear of the camera notch when a phone is on its side. */
+  padding-inline: max(4vw, 18px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
 .brand {
@@ -256,6 +257,14 @@ code, pre {
 @media (max-width: 820px) {
   .split {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones on their side. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .section,
+  .custard {
+    padding-block: 28px;
   }
 }
 

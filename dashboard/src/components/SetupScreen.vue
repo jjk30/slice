@@ -428,7 +428,7 @@ async function connectAws() {
         </div>
         <div class="actions">
           <a class="btn line" href="https://sliceapp.dev/privacy" target="_blank" rel="noopener">Read the privacy page</a>
-          <a href="https://github.com/jjk30/slice/issues" target="_blank" rel="noopener">Ask for deletion on GitHub</a>
+          <a class="ask-link" href="https://github.com/jjk30/slice/issues" target="_blank" rel="noopener">Ask for deletion on GitHub</a>
         </div>
       </section>
 
@@ -554,5 +554,27 @@ async function connectAws() {
 
 .error {
   margin-block: 10px;
+}
+
+.ask-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .welcome {
+    padding-block: 12px 26px;
+  }
+
+  .welcome h1 {
+    margin-top: 16px;
+    font-size: clamp(30px, 6vw, 48px);
+  }
+
+  .welcome p {
+    margin-top: 6px;
+    font-size: 16px;
+  }
 }
 </style>

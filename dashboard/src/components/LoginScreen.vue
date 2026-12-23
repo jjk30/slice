@@ -160,19 +160,82 @@ h1 {
   from { transform: translateY(-70vh) rotate(-24deg); }
 }
 
-@media (max-width: 820px) {
+/* A phone held upright: logo, cake, then the words. */
+@media (max-width: 820px) and (max-aspect-ratio: 1/1) {
   .wrap {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: 24px 32px;
+  }
+
+  .wrap > div {
+    display: contents;
+  }
+
+  .brand {
+    order: -2;
   }
 
   .cake {
     order: -1;
-    width: 190px;
+    width: min(56vw, 30svh);
+    margin-top: 28px;
     justify-self: start;
   }
 
   h1 {
+    margin-top: 24px;
+  }
+
+  .actions {
     margin-top: 22px;
+  }
+
+  .small-print {
+    margin-top: 24px;
+  }
+}
+
+/* On its side: everything fits one screen, cake on the right. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .wrap {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0 5vw;
+    padding-block: 14px;
+  }
+
+  h1 {
+    margin-top: 12px;
+    font-size: clamp(26px, 4.6vw, 42px);
+  }
+
+  .signed-out,
+  .login-error {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+
+  .actions {
+    margin-top: 14px;
+  }
+
+  .actions .btn {
+    min-height: 46px;
+    padding: 0 22px;
+    font-size: 16px;
+  }
+
+  .small-print {
+    gap: 6px;
+    max-width: none;
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .cake {
+    width: min(100%, 72svh);
   }
 }
 </style>

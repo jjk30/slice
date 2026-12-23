@@ -508,3 +508,15 @@ def test_a_long_figure_shrinks_and_never_breaks_over_two_lines():
     ])
     assert "--chars:7" in figure.replace(" ", "")
     assert "--chars" not in words
+
+
+def test_dashboard_is_laid_out_for_phones_both_ways_up():
+    sideways = "@media (max-height: 520px) and (min-aspect-ratio: 4/3)"
+    for path in (APP, *(COMPONENTS / f"{n}.vue" for n in ("LoginScreen", "TeamBudgets", "PrivacyNote", "SetupScreen", "StatusCard"))):
+        assert sideways in path.read_text(encoding="utf-8"), path.name
+    assert "viewport-fit=cover" in (DASHBOARD / "index.html").read_text(encoding="utf-8")
+    assert "env(safe-area-inset-left)" in (DASHBOARD / "src" / "styles.css").read_text(encoding="utf-8")
+    note = (COMPONENTS / "PrivacyNote.vue").read_text(encoding="utf-8")
+    foot = note[note.index('<div class="foot">'):note.index("</dialog>")]
+    assert "Yes, I agree" in foot and ">No</button>" in foot
+

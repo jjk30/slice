@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>How to set up slice</title>
 <meta name="description" content="Set up slice in nine short steps, from install to uninstall, on Mac, Linux and Windows.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff9fcb">
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
 @font-face{font-family:"Dela Gothic One";src:url(fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
@@ -15,7 +16,7 @@
 /* Same fixed candy palette as the landing page. The cake is the table of contents. */
 :root{color-scheme:light;--pink:#ff9fcb;--custard:#ffd76e;--pist:#bfe0a2;--cherry:#c70f2f;--ink:#33071b;--display:"Dela Gothic One","Arial Black",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{overscroll-behavior-y:none;scroll-behavior:smooth;scroll-padding-top:28px}
+html{--pad:max(5vw,18px,env(safe-area-inset-left),env(safe-area-inset-right));overscroll-behavior-y:none;scroll-behavior:smooth}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,pre,figure,dl,dd{margin:0}
 h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
@@ -33,7 +34,7 @@ button{font:600 15px "Instrument Sans",sans-serif;color:inherit;cursor:pointer}
 
 <style>
 #page{display:grid;grid-template-columns:minmax(0,1fr) 42vw;grid-template-rows:auto 1fr}
-.pad{padding-inline:max(5vw,18px) clamp(18px,4vw,64px)}
+.pad{padding-inline:var(--pad) clamp(18px,4vw,64px)}
 #top{background:var(--pink);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-block:18px 48px}
 #top nav{display:flex;align-items:center;gap:24px}
 .logo{display:flex;align-items:center;gap:9px;font:800 25px/1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em;text-decoration:none;margin-right:auto}
@@ -61,8 +62,10 @@ pre b{font-weight:400;color:var(--custard)}
 html[data-os=mac] [data-os]:not([data-os~=mac]):not(html),html[data-os=linux] [data-os]:not([data-os~=linux]):not(html),html[data-os=win] [data-os]:not([data-os~=win]):not(html){display:none}
 .out{margin-top:10px;border:2px solid var(--ink);border-radius:16px}
 .out pre{padding:14px 20px 16px}.out p{margin:12px 20px 0!important;font-weight:600;font-size:15px}
-@media(max-width:900px){#page{grid-template-columns:minmax(0,1fr);grid-template-rows:none}#top{min-height:0;padding-bottom:0}.pad{padding-inline:18px}}
-@media(max-width:560px){.bar{padding-left:16px}.bar:has([data-set]){flex-wrap:wrap;padding-left:8px}.bar:has([data-set])>span{width:100%;padding:6px 8px 0}.bar .cp{margin-left:auto}pre{padding-inline:16px;font-size:13px}.os button{padding:0 13px}}
+@media(max-width:900px),(max-height:520px) and (min-aspect-ratio:4/3){#page{grid-template-columns:minmax(0,1fr);grid-template-rows:none}#top{min-height:0;padding-bottom:0}.pad{padding-inline:var(--pad)}}
+@media(max-width:560px){.bar{padding-left:16px}.bar:has([data-set]){flex-wrap:wrap;padding-left:8px}.bar:has([data-set])>span{width:100%;padding:6px 8px 0}.bar:has([data-set]){display:grid;grid-template-columns:repeat(3,auto) minmax(0,1fr) auto;padding-right:8px}.bar:has([data-set])>span{grid-column:1/5;width:auto}.bar:has([data-set])>.cp{grid-area:1/5}.bar .cp{margin-left:auto}pre{padding-inline:16px;font-size:13px}.os button{padding:0 13px}}
+@media(max-width:319px){#top .logo{font-size:0}.os button{padding:0 10px!important}.os img,.os svg{display:none}}
+@media(max-width:359px){.os button{padding:0 9px;font-size:14px}#top nav{gap:14px}#top nav a:not(.logo){font-size:15px;gap:5px}.logo .lg{width:34px;height:34px}.logo{font-size:22px}}
 </style>
 <main id="page">
 <header id="top" class="pad">
@@ -100,13 +103,21 @@ slice use claude-code</pre></div>
 #spr line{opacity:0;transform:translateY(-170px);transition:transform .5s cubic-bezier(.5,1.4,.6,1),opacity .15s}
 #spr line.v{opacity:1;transform:none}
 #chips{display:none}
-@media(max-width:900px){
+@media(max-width:900px),(max-height:520px) and (min-aspect-ratio:4/3){
   #side{grid-column:1;grid-row:auto}
   #stick{position:static;height:auto;padding:22px 18px 34px}#cake{height:auto;max-height:none;max-width:420px}
   #chips{display:flex;gap:4px;position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;overflow-x:auto;padding:0 10px;scrollbar-width:none}
   #chips a{flex:none;padding:14px 12px;font-weight:600;font-size:15px;text-decoration:none;opacity:.7}
   #chips a.on{opacity:1;box-shadow:inset 0 -4px var(--pink)}
-  html{scroll-padding-top:66px}
+  html{scroll-padding-top:50px}
+}
+/* Phones on their side: the cake stands beside the title, and the step bar does the jumping */
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  #page{grid-template-columns:minmax(0,1fr) 34vw}#page>*{grid-column:1/-1}
+  #page>#top{grid-area:1/1;padding-block:8px 26px}#page>#side{grid-area:1/2;background:var(--pink)}
+  #top .mid{padding-block:14px 0}h1{font-size:clamp(28px,4.8vw,44px)}#top .mid p{font-size:15px;margin-top:10px}.os{margin-top:14px}.os button{min-height:42px}
+  #stick{height:100%;padding:12px 10px}#cake{width:100%;max-width:none;max-height:calc(100svh - 24px)}
+  #steps section{padding-block:38px}footer{padding-block:20px;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}footer div{margin-top:18px}footer div+div{margin-top:30px}
 }
 </style>
 <aside id="side"><div id="stick"><svg id="cake" viewBox="0 0 480 720" aria-label="Steps, one per cake layer"></svg></div></aside>
@@ -115,7 +126,7 @@ slice use claude-code</pre></div>
 <style>
 #steps section{padding-block:clamp(56px,6vw,96px);border-bottom:2px solid var(--ink)}
 #steps h2{font-size:clamp(32px,3.7vw,54px);display:flex;gap:.45em;align-items:baseline}
-footer a .ic{margin-right:4px}.hl{width:.95em;height:.95em;flex:none;align-self:center;fill:currentColor;margin-left:-.1em}.hl.aws{width:auto;height:.92em;transform:translateY(.08em)}
+.hl{width:.95em;height:.95em;flex:none;align-self:center;fill:currentColor;margin-left:-.1em}.hl.aws{width:auto;height:.92em;transform:translateY(.08em)}
 #steps h2 span{color:var(--cherry)}
 #steps h3{font-size:22px;margin-top:44px}
 #steps p{margin-top:14px;max-width:38em}
@@ -312,16 +323,16 @@ Remove-Item -Recurse -Force ~\.slice</pre></div>
 </main>
 
 <style>
-footer{position:relative;background:var(--ink);color:#fff;padding:clamp(64px,8vw,120px) max(5vw,18px) 40px}
+footer{position:relative;background:var(--ink);color:#fff;padding:clamp(64px,8vw,120px) var(--pad) 40px}
 footer h2{font-size:clamp(36px,6vw,88px)}
 footer div{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:34px}
 footer .btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:99px;background:var(--pink);color:var(--ink);font-weight:600;text-decoration:none}
 footer .btn:hover{background:#fff}
-footer div+div{margin-top:70px;gap:10px}footer .lg{width:40px;height:40px}
+footer div+div{margin-top:70px;gap:6px 14px}footer .by{display:flex;align-items:center;gap:10px}footer div a:not(.btn){display:inline-flex;align-items:center;gap:8px;min-height:44px}footer .lg{width:40px;height:40px}
 </style>
 <footer><h2>That is the whole setup.</h2>
-<div><a class="btn" href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Open the dashboard</a><a href="https://github.com/jjk30/slice" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg> Read the code on GitHub</a></div>
-<div><i class="lg"></i>slice, the AI and cloud cost gateway. Free and open source. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div></footer>
+<div><a class="btn" href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Open the dashboard</a><a href="https://github.com/jjk30/slice" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Read the code on GitHub</a></div>
+<div><span class="by"><i class="lg"></i><span>slice, the AI and cloud cost gateway. Free and open source.</span></span><a href="/privacy" target="_blank" rel="noopener">Privacy</a></div></footer>
 <dialog id="big" aria-label="Screenshot"><img alt=""><button>Close</button></dialog>
 
 <script>
@@ -389,7 +400,7 @@ addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy
 }
 </script>
 <style>
-#pv{border:0;padding:0;margin:auto;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100svh - 32px);overflow:auto;border-radius:26px;background:#fff;color:var(--ink)}
+#pv{border:0;padding:0;margin:auto;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100svh - 32px);overflow:hidden;border-radius:26px;background:#fff;color:var(--ink)}
 #pv::backdrop{background:rgba(51,7,27,.72)}
 #pv[open]{animation:pvin .45s cubic-bezier(.3,1.4,.5,1)}
 @keyframes pvin{from{transform:translateY(60px) rotate(-3deg);opacity:0}}
@@ -399,15 +410,25 @@ addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy
 #pv .bd{padding:22px 26px 26px}
 #pv ul{margin:0;padding:0;list-style:none;display:grid;gap:12px;max-width:none}
 #pv b{display:block}
-#pv .ask{margin-top:20px;font-weight:600;font-size:18px}
 #pv .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 #pv .go .ok{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
 #pv .go .ok:hover{background:var(--cherry)}
 #pv .go button{margin:0;min-height:50px;padding:0 28px;border:0;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ink);background:none;color:inherit;font:600 16px "Instrument Sans",sans-serif;cursor:pointer}
 #pv .go button:hover{background:var(--rose,#ffe4f1)}
 #pv .pp{margin-top:16px;font-size:15px}
+#pv .ft{padding:14px 26px 22px}
+#pv .ask{font-weight:600;font-size:18px}
+#pv:focus{outline:none}
+#pv[open]{display:flex;flex-direction:column}#pv .hd,#pv .ft{flex:none}#pv .bd{overflow:auto;padding-bottom:6px}
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  #pv{width:min(780px,calc(100vw - 28px));max-height:calc(100svh - 16px);border-radius:20px}
+  #pv .hd{padding:10px 22px;gap:12px}#pv .hd .lg{width:36px;height:36px}#pv h2{font-size:20px}
+  #pv .bd{padding:14px 22px 4px;font-size:14px;line-height:1.45}#pv ul{grid-template-columns:1.5fr 1fr 1fr;gap:18px}#pv .pp{margin-top:10px;font-size:14px}
+  #pv .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px 22px 14px}#pv .ask{font-size:16px}#pv .go{margin-top:0}
+  #pv .go .ok,#pv .go button{min-height:44px}
+}
 </style>
-<dialog id="pv" aria-labelledby="pvt">
+<dialog id="pv" aria-labelledby="pvt" tabindex="-1" autofocus>
   <div class="hd"><i class="lg"></i><h2 id="pvt">Before you open the dashboard</h2></div>
   <div class="bd">
     <ul>
@@ -416,9 +437,8 @@ addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy
       <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
     </ul>
     <p class="pp"><a href="/privacy" target="_blank" rel="noopener">Read the full privacy page</a></p>
-    <p class="ask">Is that OK with you?</p>
-    <div class="go"><a class="ok" id="pvgo" autofocus href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Yes, I agree</a><button id="pvno">No</button></div>
   </div>
+  <div class="ft"><p class="ask">Is that OK with you?</p><div class="go"><a class="ok" id="pvgo" autofocus href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Yes, I agree</a><button id="pvno">No</button></div></div>
 </dialog>
 <script>
 { // the dashboard opens only after a yes; a no closes the note and stays on this page, and the next click asks again

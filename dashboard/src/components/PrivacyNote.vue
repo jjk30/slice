@@ -25,7 +25,7 @@ defineExpose({ open })
 </script>
 
 <template>
-  <dialog ref="dialog" class="privacy" aria-labelledby="privacy-title" @click.self="close">
+  <dialog ref="dialog" class="privacy" aria-labelledby="privacy-title" tabindex="-1" autofocus @click.self="close">
     <div class="top">
       <img :src="cake" alt="" width="64" height="64" />
       <h2 id="privacy-title">Before you sign in</h2>
@@ -37,6 +37,8 @@ defineExpose({ open })
         <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
       </ul>
       <p class="more"><a href="https://sliceapp.dev/privacy" target="_blank" rel="noopener">Read the full privacy page</a></p>
+    </div>
+    <div class="foot">
       <p class="ask">Is that OK with you?</p>
       <div class="answers">
         <button type="button" class="btn" @click="agree">Yes, I agree</button>
@@ -52,7 +54,7 @@ defineExpose({ open })
   max-height: calc(100svh - 32px);
   margin: auto;
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   border: 0;
   border-radius: 26px;
   background: #fff;
@@ -63,12 +65,24 @@ defineExpose({ open })
   background: rgba(51, 7, 27, .72);
 }
 
+.privacy:focus {
+  outline: none;
+}
+
+/* The middle scrolls if it has to; the question and its two answers always stay put. */
 .privacy[open] {
+  display: flex;
+  flex-direction: column;
   animation: serve .45s cubic-bezier(.3, 1.4, .5, 1);
 }
 
 @keyframes serve {
   from { transform: translateY(60px) rotate(-3deg); opacity: 0; }
+}
+
+.top,
+.foot {
+  flex: none;
 }
 
 .top {
@@ -84,7 +98,12 @@ h2 {
 }
 
 .body {
-  padding: 22px 26px 26px;
+  overflow: auto;
+  padding: 22px 26px 6px;
+}
+
+.foot {
+  padding: 14px 26px 22px;
 }
 
 ul {
@@ -103,7 +122,6 @@ li b {
 }
 
 .ask {
-  margin-top: 20px;
   font-size: 18px;
   font-weight: 600;
 }
@@ -113,5 +131,65 @@ li b {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
+}
+
+/* A phone on its side: a wide, low note with the three facts next to each other. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .privacy {
+    width: min(780px, calc(100vw - 28px));
+    max-height: calc(100svh - 16px);
+    border-radius: 20px;
+  }
+
+  .top {
+    gap: 12px;
+    padding: 10px 22px;
+  }
+
+  .top img {
+    width: 36px;
+    height: 36px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .body {
+    padding: 14px 22px 4px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  ul {
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 18px;
+  }
+
+  .more {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    padding: 10px 22px 14px;
+  }
+
+  .ask {
+    font-size: 16px;
+  }
+
+  .answers {
+    margin-top: 0;
+  }
+
+  .answers .btn {
+    min-height: 44px;
+  }
 }
 </style>

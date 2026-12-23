@@ -85,4 +85,22 @@ button {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* On a phone the button sits above the lines, so it never covers them. */
+@media (max-width: 560px) {
+  .term {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  button {
+    align-self: flex-end;
+    margin-bottom: 0;
+  }
+
+  pre {
+    padding-top: 6px;
+    font-size: 13px;
+  }
+}
 </style>
