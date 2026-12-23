@@ -1,105 +1,171 @@
 <script setup>
 import { computed } from 'vue'
-import { money, time, integer, providerOf, providerLabel } from '../format.js'
+import { money, time, monthName, providerOf, providerLabel } from '../format.js'
+import Icon from './Icon.vue'
 
-// `rows` are normalized {key, created_at, team, model, routed_from, status,
-// cost, cached}; null while loading. Newest first, already capped by the parent.
-// `failed` means the load failed and a dash should replace "Loading…".
+// `rows` are normalized {key, created_at, team, model, routed_from, status, cost,
+// cached}; null while loading. Newest first, already capped by the parent. `failed` means
+// the load failed and a dash should replace "Loading…". `month` is the current month
+// label ("2026-12"): when the newest call is from an earlier one, the heading says so.
 const props = defineProps({
   rows: { type: Array, default: null },
+  month: { type: String, default: null },
   failed: { type: Boolean, default: false },
 })
 
-// Panel meta, right of the title: how many rows are showing (from the data).
-const meta = computed(() => {
-  if (!props.rows) return ''
-  const n = props.rows.length
-  return `${integer(n)} ${n === 1 ? 'call' : 'calls'} · live`
+const heading = computed(() => {
+  const newest = props.rows?.[0]?.created_at
+  const from = newest ? String(newest).slice(0, 7) : ''
+  if (from && props.month && from < props.month) return `Last calls, from ${monthName(from)}`
+  return 'Latest calls'
 })
 
-// 2xx teal, 4xx amber, 5xx cherry, anything else neutral.
-function statusTone(s) {
-  if (typeof s !== 'number') return 'pill--neutral'
-  if (s >= 500) return 'pill--danger'
-  if (s >= 400) return 'pill--warn'
-  if (s >= 200 && s < 300) return 'pill--ok'
-  return 'pill--neutral'
+// A row that came in over the live stream (its key is the request id) flashes once.
+const isLive = (row) => !String(row.key).startsWith('db:')
+
+function result(row) {
+  const s = row.status
+  if (typeof s !== 'number') return { text: '-', tone: '' }
+  if (s >= 400) return { text: `${s} error`, tone: 'bad' }
+  if (row.cached) return { text: 'Cached', tone: 'cached' }
+  return { text: s === 200 ? 'OK' : String(s), tone: 'ok' }
 }
 </script>
 
 <template>
-  <section class="card panel">
-    <div class="panel-head">
-      <h2 class="panel-title">Recent calls</h2>
-      <span v-if="meta" class="meta">{{ meta }}</span>
-    </div>
+  <section class="section">
+    <div class="section-head"><h2>{{ heading }}</h2></div>
     <p v-if="rows === null && failed" class="empty">-</p>
     <p v-else-if="rows === null" class="loading">Loading…</p>
     <p v-else-if="rows.length === 0" class="empty">No requests recorded yet.</p>
-    <div v-else class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">time</th>
-            <th scope="col">team</th>
-            <th scope="col">model</th>
-            <th scope="col">status</th>
-            <th scope="col" class="num">cost</th>
-            <th scope="col"><span class="sr-only">cache</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in rows" :key="r.key">
-            <td class="mono muted" :title="r.created_at ?? ''">{{ time(r.created_at) }}</td>
-            <td class="mono">{{ r.team ?? '-' }}</td>
-            <td class="mono">
-              <span
-                class="pdot"
-                :class="`pdot--${providerOf(r.model)}`"
-                :title="providerLabel(r.model)"
-                aria-hidden="true"
-              ></span>
-              <template v-if="r.routed_from">
-                <span class="muted">{{ r.routed_from }}</span>
-                <span class="arrow" aria-hidden="true">→</span>
-                <span class="sr-only"> routed to </span>
-              </template>
-              {{ r.model ?? '-' }}
-            </td>
-            <td>
-              <span class="pill" :class="statusTone(r.status)">{{ r.status ?? '-' }}</span>
-            </td>
-            <td class="num mono">{{ money(r.cost) }}</td>
-            <td><span v-if="r.cached" class="badge-cached">cached</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <table v-else>
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Team</th>
+          <th scope="col">Model</th>
+          <th scope="col">Result</th>
+          <th scope="col" class="cost">Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="r in rows" :key="r.key" :class="{ fresh: isLive(r) }">
+          <td class="when" :title="r.created_at ?? ''">{{ time(r.created_at) }}</td>
+          <td class="team">{{ r.team ?? '-' }}</td>
+          <td class="model">
+            <span :class="providerOf(r.model)" :title="providerLabel(r.model)">
+              <template v-if="r.routed_from"><s>{{ r.routed_from }}</s><span class="sr-only"> sent to </span></template>
+              <Icon :name="providerOf(r.model)" /><b>{{ r.model ?? '-' }}</b>
+            </span>
+          </td>
+          <td class="result"><span class="tag" :class="result(r).tone">{{ result(r).text }}</span></td>
+          <td class="cost">{{ money(r.cost) }}</td>
+        </tr>
+      </tbody>
+    </table>
   </section>
 </template>
 
 <style scoped>
-.arrow {
-  display: inline-block;
-  margin: 0 6px;
-  color: var(--amber-text);
-  font-size: 12px;
+table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-td .pill {
-  padding: 1px 9px;
-  font-size: 11px;
+th {
+  padding: 0 14px 8px 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+td {
+  padding: 12px 14px 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.when {
   white-space: nowrap;
-  border: 0;
+}
+
+.cost {
+  padding-right: 0;
+  text-align: right;
+}
+
+.model > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  overflow-wrap: anywhere;
+}
+
+.model b {
+  font-weight: 600;
+}
+
+s {
+  color: var(--soft);
+  text-decoration-thickness: 1px;
+}
+
+.anthropic .icon { color: #d2622c; }
+.openai .icon { color: #000; }
+.google .icon { color: #2f6fed; }
+.nvidia .icon { color: #76b900; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 11px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--rose);
+}
+
+.tag.ok { background: var(--pistachio); }
+.tag.cached { background: var(--custard); }
+.tag.bad { background: var(--cherry); color: #fff; }
+
+.fresh td {
+  animation: land 1.8s ease-out;
+}
+
+@keyframes land {
+  from { background: var(--pink); }
+}
+
+@media (max-width: 700px) {
+  thead {
+    display: none;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--hairline);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
+
+  .model { order: 1; }
+  .cost { order: 2; }
+  .when { order: 3; }
+  .team { order: 4; text-align: right; }
+  .result { order: 5; }
+
+  .when,
+  .team {
+    font-size: 14px;
+    color: var(--soft);
+  }
 }
 </style>

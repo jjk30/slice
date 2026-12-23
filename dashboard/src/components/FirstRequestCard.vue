@@ -1,16 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 
-// Shown above the KPI tiles when the account has sent nothing through slice yet.
-// `requests` is the summary's count, or null while the summary is loading or after a
-// fetch failed; the card renders only for an actual zero, and drops away on its own the
-// moment a refresh or the live stream brings the count above zero.
-const props = defineProps({
-  requests: { type: Number, default: null },
-})
-
-const show = computed(() => props.requests === 0)
-
+// Shown under the budget when the account has never sent anything through slice. App.vue
+// decides that (a month at zero is not enough: every month starts at zero) and takes the
+// band away the moment the first request lands.
 const LINES = [
   'export ANTHROPIC_BASE_URL=https://api.sliceapp.dev',
   'export ANTHROPIC_API_KEY=(your own Anthropic key)',
@@ -34,92 +27,62 @@ async function copy() {
 </script>
 
 <template>
-  <section v-if="show" class="card panel first-request">
-    <h2 class="panel-title">Send your first request through slice</h2>
-    <p class="say">
-      Nothing has come through yet. Paste these three lines in the terminal where you run
-      Claude Code, then send any prompt. This page updates the moment it lands.
-    </p>
-    <div class="term">
-      <button type="button" class="copy-btn" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-      <pre class="mono">export ANTHROPIC_BASE_URL=https://api.sliceapp.dev
-export ANTHROPIC_API_KEY=<span class="ph">(your own Anthropic key)</span>
-export ANTHROPIC_AUTH_TOKEN=<span class="ph">(your slice key)</span></pre>
+  <section class="custard" aria-labelledby="first-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="first-title">Send your first request</h2>
+        <p>
+          Paste these three lines in the terminal where you run Claude Code, then send any
+          prompt. This page updates the moment it lands.
+        </p>
+        <p>Or run <code>slice use claude-code</code> and it fills your slice key in for you.</p>
+        <p><a href="https://sliceapp.dev/how-to" target="_blank" rel="noopener">Full setup, step by step</a></p>
+      </div>
+      <div class="term">
+        <pre tabindex="0">export ANTHROPIC_BASE_URL=https://api.sliceapp.dev
+export ANTHROPIC_API_KEY=<b>(your own Anthropic key)</b>
+export ANTHROPIC_AUTH_TOKEN=<b>(your slice key)</b></pre>
+        <button type="button" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+      </div>
     </div>
-    <p class="say">
-      <a class="setup-link" href="https://sliceapp.dev/how-to" target="_blank" rel="noopener">Full setup, step by step</a>
-    </p>
-    <p class="say">
-      Or run <code class="mono">slice use claude-code</code> and it fills your key in for you.
-    </p>
   </section>
 </template>
 
 <style scoped>
-.first-request {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.split {
+  align-items: center;
 }
 
-.say {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.6;
-  max-width: 60em;
-}
-
-/* The dark block from the how-to page: ink background, paper text, mono. */
 .term {
-  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 16px;
   background: var(--ink);
-  color: var(--paper);
-  border-radius: 12px;
-  padding: 16px 18px;
+  color: #fff;
+}
+
+pre {
+  flex: 1;
   overflow-x: auto;
+  padding: 20px 10px 20px 22px;
+  font-size: 14px;
+  line-height: 1.75;
 }
 
-.term pre {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.9;
-  padding-right: 88px;
+pre b {
+  font-weight: 400;
+  color: var(--custard);
 }
 
-/* The two parts the reader fills in, in the how-to page's amber placeholder style. */
-.ph {
-  color: var(--selection);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.copy-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 6px 12px;
+button {
+  flex: none;
+  margin: 10px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
   border-radius: 10px;
-  background: var(--teal);
-  color: #fff;
-  font-family: var(--body);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.setup-link {
-  color: var(--teal-text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.say code {
-  background: var(--surface);
-  padding: 1px 5px;
-  border-radius: 5px;
+  background: var(--pink);
   color: var(--ink);
-  font-size: 12.5px;
+  font-weight: 600;
 }
 </style>

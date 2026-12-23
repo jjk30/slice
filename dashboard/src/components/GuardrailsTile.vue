@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import { integer } from '../format.js'
+import KpiTile from './KpiTile.vue'
 
-// `guardrails` is summary.guardrails, or null while loading; `failed` means
-// the load failed and a dash should replace "Loading…". Blocks read in cherry
-// once there are any (a block is a warning), ink at zero.
+// `guardrails` is summary.guardrails, or null while loading; `failed` means the load
+// failed and a dash should replace "Loading…". Blocks read in cherry once there are any
+// (a block is a warning), ink at zero.
 const props = defineProps({
   guardrails: { type: Object, default: null },
   failed: { type: Boolean, default: false },
@@ -15,7 +16,6 @@ const blockedCount = computed(() => {
   return typeof n === 'number' ? n : null
 })
 const blocked = computed(() => (props.guardrails ? integer(props.guardrails.blocked) : null))
-const tone = computed(() => (blockedCount.value > 0 ? 'tone-cherry' : ''))
 
 // "{email} email, {gateway} gateway": who blocked (the email assistant's rails or the
 // gateway's), from summary.guardrails.blocked_by_source. "none yet" when both are 0.
@@ -29,27 +29,33 @@ const bySource = computed(() => {
   return `${integer(email)} email, ${integer(gateway)} gateway`
 })
 
-// "input N · output N", omitted entirely when blocked_by_rail is empty.
+// "2 on prompts, 1 on answers", omitted entirely when blocked_by_rail is empty.
+const RAILS = { input: 'on prompts', output: 'on answers' }
 const byRail = computed(() => {
   const rows = props.guardrails?.blocked_by_rail
   if (!Array.isArray(rows) || rows.length === 0) return ''
-  return rows.map((r) => `${r.rail} ${integer(r.count)}`).join(' · ')
+  return rows.map((r) => `${integer(r.count)} ${RAILS[r.rail] || r.rail}`).join(', ')
 })
 
 const errors = computed(() => {
   const n = props.guardrails?.errors
   if (typeof n !== 'number' || n <= 0) return ''
-  return `${integer(n)} ${n === 1 ? 'error' : 'errors'} (failed open)`
+  return `${integer(n)} ${n === 1 ? 'check' : 'checks'} failed and let the request through`
 })
 </script>
 
 <template>
-  <section class="card">
-    <p class="kpi-label">guardrail blocks this month</p>
-    <p v-if="blocked === null && !failed" class="loading">Loading…</p>
-    <p v-else class="kpi-value" :class="tone">{{ blocked ?? '-' }}</p>
-    <p v-if="bySource" class="kpi-sub by-source">{{ bySource }}</p>
-    <p v-if="byRail" class="kpi-sub">{{ byRail }}</p>
-    <p v-if="errors" class="kpi-sub">{{ errors }}</p>
-  </section>
+  <KpiTile label="Stopped by guardrails" :value="blocked" :alert="blockedCount > 0" :failed="failed">
+    <template v-if="bySource" #default>
+      <span class="by-source">{{ bySource }}</span>
+      <span v-if="byRail">{{ byRail }}</span>
+      <span v-if="errors">{{ errors }}</span>
+    </template>
+  </KpiTile>
 </template>
+
+<style scoped>
+span {
+  display: block;
+}
+</style>

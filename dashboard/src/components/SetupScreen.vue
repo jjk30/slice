@@ -1,10 +1,10 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { getJson, getBudget, putBudget, AuthError } from '../api.js'
 import { apiBase } from '../api.js'
 import { session } from '../auth.js'
-import awsLogo from '../assets/aws-logo.png'
 import awsMark from '../assets/aws-mark.svg'
+import cake from '../assets/cake.svg'
 
 // Phase 21: the first-time setup screen, shown once after sign-in while the account's
 // profile_confirmed is still false. Two things: an email slice can reach the user on
@@ -22,6 +22,7 @@ import awsMark from '../assets/aws-mark.svg'
 // `connectInfo` is an optional GET /scanner/connect payload applied before the mount
 // fetch (the server renderer never mounts), so the block can be rendered from a known
 // state; the fetch on mount still refreshes it.
+// In settings mode App.vue shows the header and the budget cake above this screen.
 const props = defineProps({
   mode: {
     type: String,
@@ -36,7 +37,9 @@ const props = defineProps({
 // Account budget panel can update its cap, used, left and bar without a reload.
 // 'aws-changed' fires after a connect, reconnect or disconnect went through, so the
 // dashboard can refetch its AWS tile, status and findings in place.
-const emit = defineEmits(['done', 'budget-saved', 'aws-changed'])
+// 'cap-preview' carries the cap being typed or dragged (null when it is the saved one or
+// not valid), so the cake above can show what it would look like. Nothing is saved by it.
+const emit = defineEmits(['done', 'budget-saved', 'aws-changed', 'cap-preview'])
 
 const isSettings = computed(() => props.mode === 'settings')
 
@@ -104,6 +107,24 @@ const capValid = computed(() => {
 // failed) Save writes the email alone rather than blocking on a field it cannot check.
 const capChanged = computed(() => capLoaded.value && String(capInput.value).trim() !== capLoadedValue.value)
 const canSave = computed(() => emailValid.value && !saving.value && !(capChanged.value && !capValid.value))
+
+// The slider covers everyday caps and stretches when the saved one is bigger; the field
+// beside it takes any allowed amount.
+const sliderMax = computed(() => {
+  const saved = Number(capLoadedValue.value)
+  return saved > 100 ? Math.min(10000, Math.ceil(saved / 50) * 100) : 200
+})
+const sliderValue = computed(() =>
+  Number.isFinite(capNumber.value) ? Math.min(sliderMax.value, Math.max(1, Math.round(capNumber.value))) : 1,
+)
+
+function onSlide(event) {
+  capInput.value = Number(event.target.value).toFixed(2)
+}
+
+watch([capNumber, capValid, capChanged], () => {
+  emit('cap-preview', capChanged.value && capValid.value ? capNumber.value : null)
+})
 
 async function loadBudget() {
   try {
@@ -275,348 +296,263 @@ async function connectAws() {
 </script>
 
 <template>
-  <div class="setup">
-    <div class="setup-card card">
-      <div class="brand">
-        <img class="brand-logo" src="/favicon.png" alt="" width="28" height="28" />
-        <h1 class="brand-name">slice</h1>
+  <main class="setup">
+    <div v-if="!isSettings" class="welcome">
+      <div class="wrap">
+        <span class="brand"><img class="brand-logo" :src="cake" alt="" />slice</span>
+        <h1>Two quick things</h1>
+        <p>So slice can reach you when it matters.</p>
       </div>
-      <h2 class="title">{{ isSettings ? 'Settings' : 'Two quick things' }}</h2>
-      <p class="sub">
-        {{ isSettings ? 'Update the email slice uses and your AWS connection.' : 'So slice can reach you when it matters.' }}
-      </p>
-
-      <label class="field">
-        <span class="label">Email</span>
-        <input
-          v-model="email"
-          type="email"
-          class="input"
-          placeholder="you@example.com"
-          autocomplete="email"
-          spellcheck="false"
-          aria-label="Email"
-        />
-      </label>
-
-      <section v-if="showAws" class="aws">
-        <span class="label aws-label"><img class="aws-mark" :src="awsMark" alt="AWS" /></span>
-        <p class="aws-status">
-          Status:
-          <span :class="connected ? 'aws-ok' : 'aws-muted'">{{ connected ? 'connected' : 'not connected' }}</span>
-        </p>
-
-        <!-- Connected: what is being scanned, and Disconnect behind a one-line confirm. -->
-        <template v-if="connected">
-          <p class="aws-lede aws-scanning">{{ scanningLine }}</p>
-          <div v-if="confirmDisconnect" class="key-row aws-confirm" role="group" aria-label="Confirm disconnect">
-            <span class="aws-lede">Stop scanning AWS? Your AI spend data stays.</span>
-            <button type="button" class="connect aws-danger" :disabled="disconnecting" @click="disconnectAws">
-              {{ disconnecting ? 'Disconnecting' : 'Yes, disconnect' }}
-            </button>
-            <button type="button" class="connect" :disabled="disconnecting" @click="confirmDisconnect = false">Keep</button>
-          </div>
-          <button v-else type="button" class="connect aws-disconnect" @click="confirmDisconnect = true">Disconnect</button>
-        </template>
-
-        <!-- The operator, switched off: one Reconnect, no role needed. -->
-        <template v-else-if="isOperator">
-          <p class="aws-lede">slice scans its own AWS account. No role needed.</p>
-          <button type="button" class="connect aws-reconnect" :disabled="connecting" @click="reconnectOperator">
-            {{ connecting ? 'Reconnecting' : 'Reconnect' }}
-          </button>
-        </template>
-
-        <!-- Everyone else, not connected: the role flow as before. -->
-        <template v-else>
-          <p class="aws-lede">
-            Optional. Link a read-only role and slice shows your cloud bill next to your AI
-            spend. It only reads your account name and costs. It never sees your keys, your
-            data, or anything that could change your bill.
-          </p>
-          <p class="aws-lede">
-            Create a read-only role in your AWS account so slice can scan it. Nothing is
-            changed in your account, the role only lets slice read.
-          </p>
-          <a
-            v-if="quickCreateUrl"
-            class="aws-create"
-            :href="quickCreateUrl"
-            target="_blank"
-            rel="noopener"
-          ><img class="aws-create-logo" :src="awsLogo" alt="AWS" />Create the read-only role in AWS</a>
-          <div class="key-row">
-            <input
-              v-model="roleArn"
-              class="input mono"
-              placeholder="arn:aws:iam::123456789012:role/slice-scanner"
-              spellcheck="false"
-              aria-label="Role ARN"
-            />
-            <button type="button" class="connect" :disabled="!roleArn.trim() || connecting" @click="connectAws">
-              {{ connecting ? 'Connecting…' : 'Connect' }}
-            </button>
-          </div>
-        </template>
-        <p v-if="connectError" class="aws-err" role="alert">{{ connectError }}</p>
-      </section>
-
-      <section v-if="isSettings" class="budget">
-        <label class="field">
-          <span class="label">Monthly budget cap<span v-if="capLoaded && capIsDefault" class="cap-default"> (default)</span></span>
-          <div class="key-row">
-            <span class="cap-prefix mono">$</span>
-            <input
-              v-model="capInput"
-              type="number"
-              inputmode="decimal"
-              min="1"
-              max="10000"
-              step="0.01"
-              class="input mono"
-              placeholder="25.00"
-              aria-label="Monthly budget cap in dollars"
-            />
-          </div>
-        </label>
-        <p class="aws-lede">slice blocks your requests when spend reaches this. It warns you by email at 80%.</p>
-        <p v-if="capChanged && !capValid" class="aws-err" role="alert">Enter a whole dollar or cent amount from 1.00 to 10000.00.</p>
-        <p v-if="capError" class="aws-err" role="alert">{{ capError }}</p>
-      </section>
-
-      <p v-if="saveError" class="aws-err" role="alert">{{ saveError }}</p>
-      <button type="button" class="submit" :disabled="!canSave" @click="saveAndContinue">
-        {{ saving ? 'Saving…' : (isSettings ? 'Save' : 'Save and continue') }}
-      </button>
-      <a v-if="showAws && !connected && !isOperator && !isSettings" class="later" href="#" @click.prevent="saveAndContinue">Connect later</a>
     </div>
-  </div>
+    <div class="wrap">
+      <h2 v-if="isSettings" class="sr-only">Settings</h2>
+
+      <section class="section split">
+        <div>
+          <h2>Email</h2>
+          <p class="soft">For budget warnings and AWS alerts.<template v-if="isSettings"> If your GitHub profile shows a public email, your next login switches back to that one.</template></p>
+        </div>
+        <div>
+          <input
+            v-model="email"
+            type="email"
+            class="input"
+            placeholder="you@example.com"
+            autocomplete="email"
+            spellcheck="false"
+            aria-label="Email"
+          />
+        </div>
+      </section>
+
+      <section v-if="isSettings" class="section split">
+        <div>
+          <h2>Monthly budget cap<span v-if="capLoaded && capIsDefault"> (default)</span></h2>
+          <p class="soft">slice blocks your requests when spend reaches this. It warns you by email at 80%.</p>
+        </div>
+        <div>
+          <div class="cap">
+            <input
+              type="range"
+              min="1"
+              :max="sliderMax"
+              step="1"
+              :value="sliderValue"
+              :disabled="!capLoaded"
+              aria-label="Monthly budget cap slider"
+              @input="onSlide"
+            />
+            <label class="cap-field">
+              <span aria-hidden="true">$</span>
+              <input
+                v-model="capInput"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                max="10000"
+                step="0.01"
+                class="input"
+                placeholder="25.00"
+                aria-label="Monthly budget cap in dollars"
+              />
+            </label>
+          </div>
+          <p v-if="capChanged && !capValid" class="error" role="alert">Enter an amount from 1.00 to 10000.00, in dollars and cents.</p>
+          <p v-if="capError" class="error" role="alert">{{ capError }}</p>
+        </div>
+      </section>
+
+      <section v-if="showAws" class="section split aws">
+        <div>
+          <h2>AWS bill</h2>
+          <p class="soft">Optional. See your cloud bill next to your AI spend. slice can only read.</p>
+        </div>
+        <div class="aws-side">
+          <p class="aws-status">
+            <img class="aws-mark" :src="awsMark" alt="AWS" />
+            <b>{{ connected ? 'connected' : 'not connected' }}</b>
+          </p>
+
+          <!-- Connected: what is being scanned, and Disconnect behind a one-line confirm. -->
+          <template v-if="connected">
+            <p class="scanning">{{ scanningLine }}</p>
+            <div v-if="confirmDisconnect" class="confirm" role="group" aria-label="Confirm disconnect">
+              <p>Stop scanning AWS? Your AI spend data stays.</p>
+              <div class="actions">
+                <button type="button" class="btn" :disabled="disconnecting" @click="disconnectAws">
+                  {{ disconnecting ? 'Disconnecting' : 'Yes, disconnect' }}
+                </button>
+                <button type="button" class="link" :disabled="disconnecting" @click="confirmDisconnect = false">Keep it</button>
+              </div>
+            </div>
+            <button v-else type="button" class="btn line" @click="confirmDisconnect = true">Disconnect</button>
+          </template>
+
+          <!-- The operator, switched off: one Reconnect, no role needed. -->
+          <template v-else-if="isOperator">
+            <p>slice scans its own AWS account. No role needed.</p>
+            <button type="button" class="btn line" :disabled="connecting" @click="reconnectOperator">
+              {{ connecting ? 'Reconnecting' : 'Reconnect' }}
+            </button>
+          </template>
+
+          <!-- Everyone else, not connected: the role flow as before. -->
+          <template v-else>
+            <p>
+              Create a read-only role in your AWS account, then paste its ARN here. It reads
+              your account name, your costs and the setup mistakes slice checks for. It cannot
+              open your files or change anything.
+            </p>
+            <a v-if="quickCreateUrl" class="btn line" :href="quickCreateUrl" target="_blank" rel="noopener">Create the read-only role in AWS</a>
+            <div class="role">
+              <input
+                v-model="roleArn"
+                class="input"
+                placeholder="arn:aws:iam::123456789012:role/slice-scanner"
+                spellcheck="false"
+                aria-label="Role ARN"
+              />
+              <button type="button" class="btn" :disabled="!roleArn.trim() || connecting" @click="connectAws">
+                {{ connecting ? 'Connecting…' : 'Connect' }}
+              </button>
+            </div>
+          </template>
+          <p v-if="connectError" class="error" role="alert">{{ connectError }}</p>
+        </div>
+      </section>
+
+      <section v-if="isSettings" class="section split">
+        <div>
+          <h2>Your data</h2>
+          <p class="soft">See what slice keeps, or ask for it to be deleted.</p>
+        </div>
+        <div class="actions">
+          <a class="btn line" href="https://sliceapp.dev/privacy" target="_blank" rel="noopener">Read the privacy page</a>
+          <a href="https://github.com/jjk30/slice/issues" target="_blank" rel="noopener">Ask for deletion on GitHub</a>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div></div>
+        <div>
+          <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>
+          <div class="actions">
+            <button type="button" class="btn submit" :disabled="!canSave" @click="saveAndContinue">
+              {{ saving ? 'Saving…' : (isSettings ? 'Save' : 'Save and continue') }}
+            </button>
+            <button v-if="showAws && !connected && !isOperator && !isSettings" type="button" class="link" :disabled="!canSave" @click="saveAndContinue">Connect AWS later</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
 </template>
 
 <style scoped>
-.setup {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: var(--s3);
-  background: var(--paper);
+.welcome {
+  padding-block: 24px 56px;
+  background: var(--pink);
 }
 
-.setup-card {
-  width: 100%;
-  max-width: 420px;
-  padding: var(--s4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
+.welcome h1 {
+  margin-top: 48px;
+  font-size: clamp(38px, 6vw, 88px);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.brand-name {
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0;
-  color: var(--ink);
-}
-
-.title {
-  margin: 6px 0 0;
+.welcome p {
+  margin-top: 14px;
   font-size: 18px;
-  color: var(--ink);
 }
 
-.sub {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.label {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.key-row {
-  display: flex;
-  gap: 8px;
+/* The first section sits right under the pink band, so it needs no rule. */
+.section:first-of-type {
+  border-top: 0;
 }
 
 .input {
-  flex: 1;
-  padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 13px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 17px;
 }
 
-.input:focus {
-  outline: 2px solid var(--teal);
-  outline-offset: 1px;
-  border-color: transparent;
-}
-
-.aws {
+.cap {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: var(--s2) 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.budget {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: var(--s2) 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.cap-prefix {
-  align-self: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.cap-default {
-  color: var(--muted);
-}
-
-.aws-lede {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.aws-create {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-/* The AWS mark, used as-is: fixed height, width follows the aspect ratio (no stretch). */
-.aws-create-logo {
-  height: 18px;
-  width: auto;
-  display: block;
-}
-
-.connect {
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.connect:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Phase 29: the AWS actions sit on their own line; the confirm wraps on a narrow card. */
-.aws-disconnect,
-.aws-reconnect {
-  align-self: flex-start;
-  padding: 8px 12px;
-}
-
-.aws-confirm {
-  align-items: center;
   flex-wrap: wrap;
-}
-
-.aws-confirm .connect {
-  padding: 6px 12px;
-}
-
-.aws-danger {
-  color: var(--cherry-text);
-}
-
-.aws-scanning {
-  color: var(--ink);
-}
-
-/* The AWS mark beside the block's label: 22px tall, width from its own aspect ratio. */
-.aws-label {
-  display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px 18px;
+  max-width: 560px;
 }
 
-.aws-mark {
-  height: 22px;
-  width: auto;
-  display: block;
+.cap input[type='range'] {
+  flex: 1 1 200px;
+  min-height: 44px;
+  accent-color: var(--cherry);
+}
+
+.cap-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 24px/1 var(--display);
+}
+
+.cap-field .input {
+  width: 170px;
+  font: 400 21px/1 var(--display);
+}
+
+.aws-side {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.aws-side > p {
+  max-width: 36em;
 }
 
 .aws-status {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.aws-ok {
-  margin: 0;
-  font-size: 13px;
-  color: var(--teal);
+.aws-mark {
+  height: 32px;
+  width: auto;
 }
 
-.aws-muted {
-  color: var(--muted);
+.scanning {
+  overflow-wrap: anywhere;
 }
 
-.aws-err {
-  margin: 0;
-  font-size: 13px;
-  color: var(--cherry, #b3261e);
+.confirm {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--rose);
 }
 
-.submit {
-  margin-top: var(--s2);
-  padding: 11px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--teal);
-  color: #fff;
-  font-weight: 500;
-  font-size: 14px;
-  cursor: pointer;
+.confirm .actions {
+  margin-top: 14px;
 }
 
-.submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
 }
 
-.later {
-  align-self: center;
-  font-size: 12px;
-  color: var(--muted);
+.role .input {
+  flex: 1 1 260px;
+}
+
+.error {
+  margin-block: 10px;
 }
 </style>

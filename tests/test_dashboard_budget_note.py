@@ -1,4 +1,4 @@
-"""The Account budget panel's judge note under the used figure.
+"""The Account budget panel's judge note under the sentence.
 
 The Redis gate counter also carries the routing judge's own calls, which never become
 a request row, so "budget used" can sit a little above the recorded spend. The panel
@@ -11,6 +11,7 @@ dashboard's node_modules are missing so a Python-only checkout still passes.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -97,15 +98,15 @@ def test_panel_shows_the_judge_note_only_for_a_redis_gap():
         _teams("redis", 0.0007, 0.0007),
         _teams("postgres", 0.0007, 0.0007),
     ])
-    # Redis counter above recorded spend: the note, muted, right under the used figure.
+    # Redis counter above recorded spend: the note, muted, right under the sentence.
     assert NOTE in gap
-    assert 'class="mono small muted judge-note"' in gap
-    assert gap.index("used of") < gap.index("judge-note") < gap.index("progressbar")
+    assert 'class="note judge-note"' in gap
+    assert gap.index("You have eaten") < gap.index("judge-note") < gap.index("progressbar")
     # Redis counter equal to recorded spend: nothing.
     assert "judge-note" not in equal and NOTE not in equal
     # Redis down, meter on recorded spend: nothing (the existing source note stays).
     assert "judge-note" not in postgres and NOTE not in postgres
-    assert "gate counter unavailable" in postgres
+    assert "The live counter is unavailable, so this uses recorded spend." in postgres
 
 
 def test_panel_keeps_the_note_when_a_live_update_leaves_fields_out():
@@ -128,3 +129,28 @@ def test_panel_keeps_the_note_when_a_live_update_leaves_fields_out():
     # The update carried spend_usd equal to the counter: the note goes, as it should.
     assert NOTE not in equalised
 
+
+def test_cake_follows_the_spent_share_and_a_cap_being_tried_out():
+    half = _teams("postgres", 5.0, 5.0)
+    empty = _teams("postgres", 10.0, 10.0)
+    fresh = _teams("postgres", 0.0, 0.0)
+    eaten, gone, whole, preview = _render([half, empty, fresh, {**half, "previewCap": 50.0}])
+    gone_cherries = lambda html: len(re.findall(r'class="(?:cherry gone|gone cherry)"', html))  # noqa: E731
+    assert 'aria-valuenow="50"' in eaten and "$5.00" in eaten and gone_cherries(eaten) == 5
+    assert 'aria-valuenow="100"' in gone and "The plate is empty." in gone and gone_cherries(gone) == 10
+    assert "comes back on October 1" in gone
+    assert 'aria-valuenow="0"' in whole and "Nobody has touched the cake yet." in whole and gone_cherries(whole) == 0
+    # Trying a bigger cap in Settings: the figures and the cake move, nothing is saved.
+    assert 'aria-valuenow="10"' in preview and "$45.00" in preview
+
+
+def test_token_line_leaves_out_models_the_public_cannot_use():
+    case = _teams("postgres", 0.0, 0.0)
+    case["data"]["token_estimates"] = [
+        {"family": family, "model": f"claude-{family.lower()}-5", "input_usd_per_million": 1.0,
+         "output_usd_per_million": 5.0, "blended_usd_per_million": 2.0, "tokens": 5_000_000}
+        for family in ("Haiku", "Mythos")
+    ]
+    html, = _render([case])
+    assert "Haiku" in html and "5M" in html
+    assert "Mythos" not in html

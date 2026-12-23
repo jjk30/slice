@@ -2,7 +2,7 @@
 // The card shown between pressing Log out and the login screen coming back. App.vue
 // keeps it up while the real /auth/logout call runs (and a little longer, so it never
 // flashes). `failed` means the gateway could not be reached: the session is dropped on
-// this device only, the spinner stops, and the sentence says so.
+// this device only, the cake stops, and the sentence says so.
 import StatusCard from './StatusCard.vue'
 
 defineProps({

@@ -251,9 +251,29 @@ def test_dashboard_header_links_to_how_to():
 # --- Privacy page -------------------------------------------------------------
 
 
+def test_privacy_page_says_prompts_are_not_saved(privacy, index, how_to):
+    """True while RAG_STORE_PROMPTS is off. The shipped default is off; if it ever changes,
+    the three pages and the dashboard's note have to change with it."""
+    assert '_bool("RAG_STORE_PROMPTS", False)' in (ROOT / "app" / "config.py").read_text(encoding="utf-8")
+    assert "The text of your prompts. A prompt passes through to get its answer and is not saved." in privacy
+    for page in (index, how_to):
+        assert "The text of your prompts is not saved." in page
+        assert "4,000 characters" not in page
+
+
 def test_privacy_page_answers_the_basics(privacy):
     for heading in ("What slice keeps", "What slice never keeps", "Who else sees it", "Cookies", "How long it stays", "Getting your data deleted"):
         assert f"<h2>{heading}</h2>" in privacy, heading
     for company in ("Anthropic", "OpenAI", "Google", "NVIDIA", "Amazon Web Services", "Resend", "GitHub"):
         assert company in privacy, company
     assert "Last updated" in privacy
+
+
+# --- Footer -------------------------------------------------------------------
+
+
+def test_footer_drawing_never_covers_a_link(index):
+    """The big word and the cake once sat over the Privacy and GitHub links."""
+    assert "#word{pointer-events:none}" in index
+    row = re.search(r"footer \.row\{([^}]*)\}", index).group(1)
+    assert "position:relative" in row and "z-index:1" in row

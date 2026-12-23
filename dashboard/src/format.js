@@ -66,7 +66,7 @@ export function integer(v) {
 // 'anthropic' | 'openai' | 'google' | 'nvidia' | 'other'. Mirrors the gateway's
 // app.metrics.provider_of routing (claude- / gpt-|o-series / gemini- / a slash = a
 // NVIDIA NIM id), collapsed to the labels the dashboard colours by. Used for the
-// per-provider dot in Recent calls and the Spend by model table.
+// per-provider mark in Latest calls and Where it went.
 export function providerOf(model) {
   if (typeof model !== 'string' || !model) return 'other'
   if (model.startsWith('claude-')) return 'anthropic'
@@ -77,7 +77,7 @@ export function providerOf(model) {
   return 'other'
 }
 
-// Human label for a provider key, used as the dot's title/tooltip.
+// Human label for a model's provider, used as the row's tooltip.
 const PROVIDER_LABELS = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
@@ -100,4 +100,21 @@ export function time(iso) {
   const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   const clock = d.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' })
   return `${date} ${clock}`
+}
+
+// "2026-12" (the gateway's month label, UTC) as "December"; '' for anything else.
+export function monthName(label) {
+  const d = monthDate(label, 0)
+  return d ? d.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) : ''
+}
+
+// The day the budget starts again after that month, as "January 1"; '' when unknown.
+export function nextMonthStart(label) {
+  const d = monthDate(label, 1)
+  return d ? d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : ''
+}
+
+function monthDate(label, offset) {
+  const m = /^(\d{4})-(\d{2})$/.exec(label ?? '')
+  return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1 + offset, 1)) : null
 }

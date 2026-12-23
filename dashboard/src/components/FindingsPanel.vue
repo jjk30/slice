@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { setExpected, AuthError } from '../api.js'
 import { session } from '../auth.js'
+import awsMark from '../assets/aws-mark.svg'
 
 // Phase 24b: the newest scan run's findings, with a switch per row to mark one as
 // expected ("this is on purpose, stop emailing me"). `data` is the /scanner/findings
@@ -32,13 +33,11 @@ const expectedCount = computed(() => (rows.value || []).filter((r) => r.expected
 const meta = computed(() => {
   if (!rows.value || rows.value.length === 0) return ''
   const n = rows.value.length
-  const parts = [`${n} ${n === 1 ? 'finding' : 'findings'}`]
-  if (expectedCount.value > 0) parts.push(`${expectedCount.value} expected`)
-  return parts.join(' · ')
+  const count = `${n} ${n === 1 ? 'finding' : 'findings'}`
+  return expectedCount.value > 0 ? `${count}, ${expectedCount.value} expected` : count
 })
 
-const SEVERITY_CLASS = { high: 'pill--danger', med: 'pill--warn', low: 'pill--neutral' }
-const SEVERITY_LABEL = { high: 'high', med: 'medium', low: 'low' }
+const SEVERITY = { high: 'High', med: 'Medium', low: 'Low' }
 
 async function toggle(row) {
   if (busy[row.key]) return
@@ -61,141 +60,143 @@ async function toggle(row) {
 </script>
 
 <template>
-  <section class="card panel">
-    <div class="panel-head">
-      <h2 class="panel-title">AWS findings</h2>
-      <span v-if="meta" class="meta">{{ meta }}</span>
+  <section class="custard" aria-labelledby="findings-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="findings-title"><img :src="awsMark" alt="" /><span>AWS findings</span></h2>
+        <span v-if="meta">{{ meta }}</span>
+      </div>
+      <p v-if="rows === null && failed">-</p>
+      <p v-else-if="rows === null">Loading…</p>
+      <p v-else-if="rows.length === 0">
+        No findings yet. The first scan runs within an hour of connecting AWS.
+      </p>
+      <ul v-else>
+        <li v-for="row in rows" :key="row.key" :class="{ expected: row.expected }">
+          <span class="severity" :class="row.severity">{{ SEVERITY[row.severity] || row.severity }}</span>
+          <span class="what"><b>{{ row.title || row.summary }}</b><code>{{ row.resource_id }}</code></span>
+          <label class="switch" :class="{ busy: busy[row.key] }">
+            <input
+              type="checkbox"
+              :checked="row.expected"
+              :disabled="busy[row.key]"
+              :aria-label="`I expect this: ${row.resource_id}`"
+              @change="toggle(row)"
+            />
+            <span class="track" aria-hidden="true"></span>
+            <span aria-hidden="true">I expect this</span>
+          </label>
+        </li>
+      </ul>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
     </div>
-    <p v-if="rows === null && failed" class="empty">-</p>
-    <p v-else-if="rows === null" class="loading">Loading…</p>
-    <p v-else-if="rows.length === 0" class="empty">
-      No findings yet. The first scan runs within an hour of connecting AWS.
-    </p>
-    <div v-else class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>severity</th>
-            <th>finding</th>
-            <th>resource</th>
-            <th class="num">expected</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.key" :class="{ 'is-expected': row.expected }">
-            <td>
-              <span class="pill" :class="SEVERITY_CLASS[row.severity] || 'pill--neutral'">
-                {{ SEVERITY_LABEL[row.severity] || row.severity }}
-              </span>
-            </td>
-            <td class="title">{{ row.title || row.summary }}</td>
-            <td class="mono resource">{{ row.resource_id }}</td>
-            <td class="num">
-              <label class="switch" :class="{ on: row.expected, busy: busy[row.key] }">
-                <input
-                  type="checkbox"
-                  :checked="row.expected"
-                  :disabled="busy[row.key]"
-                  :aria-label="`expected: ${row.resource_id}`"
-                  @change="toggle(row)"
-                />
-                <span class="track" aria-hidden="true"><span class="knob"></span></span>
-                <span class="switch-text mono">expected</span>
-              </label>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p v-if="error" class="panel-error mono small" role="alert">{{ error }}</p>
   </section>
 </template>
 
 <style scoped>
-/* The finding line is a sentence; let it wrap instead of forcing one long row. */
-td.title {
-  white-space: normal;
-  min-width: 260px;
-  line-height: 1.45;
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-td.resource {
-  font-size: 12px;
-  color: var(--muted);
+h2 img {
+  height: .95em;
+  width: auto;
+  transform: translateY(.1em);
 }
 
-/* An expected row stays in the list but reads as settled. */
-tr.is-expected td {
-  color: var(--muted);
+li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 2px solid var(--ink);
 }
 
-tr.is-expected td.title,
-tr.is-expected td.resource,
-tr.is-expected .pill {
-  opacity: 0.55;
+.severity {
+  font: 400 17px/1 var(--display);
+}
+
+.severity.high {
+  color: var(--cherry);
+}
+
+.what b {
+  display: block;
+  font-weight: 600;
+}
+
+.what code {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* An expected finding stays in the list but reads as settled. */
+.expected .severity,
+.expected .what {
+  opacity: .6;
 }
 
 .switch {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 500;
   cursor: pointer;
-  user-select: none;
+}
+
+.switch.busy {
+  opacity: .6;
+  cursor: progress;
 }
 
 .switch input {
   position: absolute;
   opacity: 0;
-  width: 1px;
-  height: 1px;
 }
 
 .track {
   position: relative;
-  width: 30px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--line-strong);
-  transition: background 0.14s ease;
-  flex: 0 0 auto;
+  width: 46px;
+  height: 27px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition: background .2s;
 }
 
-.knob {
+.track::after {
+  content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
+  top: 5px;
+  left: 5px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: var(--card);
-  transition: transform 0.14s ease;
+  background: var(--ink);
+  transition: transform .25s cubic-bezier(.3, 1.5, .5, 1), background .2s;
 }
 
-.switch.on .track {
-  background: var(--teal);
+.switch input:checked + .track {
+  background: var(--ink);
 }
 
-.switch.on .knob {
-  transform: translateX(14px);
-}
-
-.switch.busy {
-  opacity: 0.6;
-  cursor: progress;
+.switch input:checked + .track::after {
+  background: #fff;
+  transform: translateX(19px);
 }
 
 .switch input:focus-visible + .track {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
+  outline: 3px solid var(--cherry);
+  outline-offset: 3px;
 }
 
-.switch-text {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.panel-error {
-  margin: 8px 0 0;
-  color: var(--cherry-text);
+@media (max-width: 620px) {
+  li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

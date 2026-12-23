@@ -14,6 +14,7 @@
 <style>
 :root{color-scheme:light;--pink:#ff9fcb;--custard:#ffd76e;--ink:#33071b;--display:"Dela Gothic One","Arial Black",sans-serif}
 *{box-sizing:border-box;min-width:0}
+html{overscroll-behavior-y:none}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,p,dl,dd{margin:0}
 h1,h2{font-family:var(--display);font-weight:400;letter-spacing:-.025em;line-height:1.06;text-wrap:balance}
@@ -47,13 +48,12 @@ footer{background:var(--ink);color:#fff;padding-block:48px;display:flex;flex-wra
 <div><dt>Your account</dt><dd>Your GitHub ID and username, and your email. slice reads the public email on your GitHub profile each time you log in. You can type another one in Settings, but if your profile shows a public email, your next login puts that one back.</dd></div>
 <div><dt>Your slice keys</dt><dd>A scrambled copy (a hash), the first and last four characters, when it was made and used, and its name. A key made with slice login is named after your computer. The full key is never stored on the server.</dd></div>
 <div><dt>Each request</dt><dd>Model, tokens, cost, status, time and team label.</dd></div>
-<div><dt>Prompt text</dt><dd>Up to the first 4,000 characters of a prompt may be kept, to help slice choose models better.</dd></div>
 <div><dt>Answers</dt><dd>Cached for one hour, so a repeat costs nothing.</dd></div>
 <div><dt>AWS, if you connect it</dt><dd>The role address, your daily cost and what the scan finds. That can include bucket names, IAM user names, access key IDs (never the secret part) and public IP addresses. slice cannot open your files or change anything.</dd></div>
 <div><dt>Your settings</dt><dd>Your budget cap and routing rules, a history of alerts and approval requests, and results of quality and safety checks.</dd></div>
 <div><dt>Emails you send slice</dt><dd>Your address, the subject and what kind of question it was, even if you have no account. If you do, the conversation is remembered for seven days.</dd></div>
 </dl></div></section>
-<section><div><h2>What slice never keeps</h2><div><p>Your Anthropic key. It passes through to Anthropic and is not saved. slice also uses it for the small Haiku calls that sort your requests and grade answers, so those show up on your Anthropic bill. Safety checks and quality scoring run on slice's own key.</p><p>Your GitHub password. You sign in on GitHub's own page.</p></div></div></section>
+<section><div><h2>What slice never keeps</h2><div><p>The text of your prompts. A prompt passes through to get its answer and is not saved.</p><p>Your Anthropic key. It passes through to Anthropic and is not saved. slice also uses it for the small Haiku calls that sort your requests and grade answers, so those show up on your Anthropic bill. Safety checks and quality scoring run on slice's own key.</p><p>Your GitHub password. You sign in on GitHub's own page.</p></div></div></section>
 <section><div><h2>Who else sees it</h2><dl>
 <div><dt>The model providers</dt><dd>Your prompt goes to the company behind the model that answers: Anthropic, OpenAI, Google or NVIDIA. If a cheap answer fails its check, the same prompt goes to the next model. That is usually two models at most, and never more than three.</dd></div>
 <div><dt>Anthropic, for checks</dt><dd>Haiku can read a prompt to sort it as easy or hard, to check that an answer is good enough, and to run safety checks. A small sample of rerouted answers, about 1 in 20, is scored for quality.</dd></div>
@@ -61,7 +61,7 @@ footer{background:var(--ink);color:#fff;padding-block:48px;display:flex;flex-wra
 <div><dt>Amazon Web Services</dt><dd>Hosts slice, its database and its backups.</dd></div>
 <div><dt>Resend</dt><dd>Sends and receives slice's emails.</dd></div>
 <div><dt>GitHub</dt><dd>Handles sign-in.</dd></div>
-<div><dt>Google</dt><dd>The dashboard, and the approval pages that open from slice's emails, load their fonts from Google. Google can see your IP address there.</dd></div>
+<div><dt>Google</dt><dd>The approval pages that open from slice's emails load their fonts from Google. Google can see your IP address there.</dd></div>
 </dl></div></section>
 <section><div><h2>Cookies</h2><div><p>One cookie, which keeps you signed in for eight hours. Your browser also remembers your last GitHub username, whether you picked Mac, Linux or Windows, and that you agreed to the privacy note. Nothing follows you to other sites.</p></div></div></section>
 <section><div><h2>How long it stays</h2><div><p>Account and usage records stay until you ask for them to be deleted. There is no automatic cleanup yet. Disconnecting AWS stops new scans but keeps the old findings and costs. Backups are deleted after a year, so deleted data can stay in a backup until then.</p></div></div></section>

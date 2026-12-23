@@ -1,10 +1,10 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { getJson, getAwsCost, getScannerConnect, getFindings, AuthError } from './api.js'
 import { useLiveEvents } from './live.js'
 import { mergeTeams } from './merge.js'
 import { session, loadSession, logout, rememberLogin } from './auth.js'
-import { money, dollars, percent, integer } from './format.js'
+import { money, dollars, percent, integer, monthName } from './format.js'
 import KpiTile from './components/KpiTile.vue'
 import LivePill from './components/LivePill.vue'
 import TeamBudgets from './components/TeamBudgets.vue'
@@ -19,21 +19,21 @@ import SigningOut from './components/SigningOut.vue'
 import Saving from './components/Saving.vue'
 import FirstRequestCard from './components/FirstRequestCard.vue'
 import awsMark from './assets/aws-mark.svg'
+import cake from './assets/cake.svg'
 
 // Phase 21: the dashboard is locked behind a GitHub session (an httpOnly cookie). On
 // mount we ask /auth/me who we are. No session -> the login screen. A session whose
 // profile is not yet confirmed -> the one-time setup screen. Otherwise the dashboard.
 // A 401 anywhere clears the session (see api.js) and flips back to login.
-// The header logo. Built from Vite's BASE_URL ('./', see vite.config.js) so it stays
-// relative and resolves wherever the dashboard is served from.
-const logoSrc = import.meta.env.BASE_URL + 'favicon.png'
-
 // `booted` gates the first render until /auth/me has answered, so the login screen never
 // flashes before we know there is (or isn't) a session.
 const booted = ref(false)
 const profileConfirmed = ref(false)
 // Phase 23: a confirmed user can reopen the setup screen to edit their email + AWS role.
 const settingsOpen = ref(false)
+// A cap being tried out in Settings, not saved yet; the budget cake above follows it.
+const capPreview = ref(null)
+watch(settingsOpen, () => { capPreview.value = null })
 
 // Phase 30: the two pages have paths. The dashboard is /dashboard and Settings is
 // /settings, so a link or the back button lands on the right one. Only those two views
@@ -52,6 +52,12 @@ function pushPath(path) {
 function openSettings() {
   settingsOpen.value = true
   pushPath(SETTINGS_PATH)
+}
+
+// The logo in the header, from Settings: back to the dashboard without saving.
+function openDashboard() {
+  settingsOpen.value = false
+  pushPath(DASHBOARD_PATH)
 }
 
 // The back and forward buttons: the path decides which of the two pages shows, but only
@@ -83,7 +89,7 @@ const accountLogin = computed(() => session.value?.login ?? null)
 // exists (on boot, or right after the setup screen finishes).
 function startDashboard() {
   signedOut.value = false
-  recentLoaded = false
+  recentLoaded = recentChecked.value = false
   loadAll().finally(() => { initialLoadDone = true })
   startLive()
 }
@@ -124,6 +130,7 @@ async function onSettingsDone() {
   await loadAll()
   await wait(Math.max(0, SAVE_MIN_MS - (Date.now() - shownAt)))
   savingSettings.value = false
+  window.scrollTo(0, 0)
 }
 
 // Settings connected, reconnected or disconnected AWS. Refetch the three things that
@@ -199,7 +206,7 @@ async function onLogout() {
   settingsOpen.value = false
   summary.value = models.value = teams.value = awsCost.value = recent.value = null
   awsConn.value = findings.value = null
-  recentLoaded = false
+  recentLoaded = recentChecked.value = false
   error.value = ''
   // `session` is already null, so once the card is released `view` flips to 'login';
   // this shows the "Signed out" note there. It is cleared the moment a sign-in starts a
@@ -237,6 +244,8 @@ let aggSeq = 0
 // Whether /dashboard/recent has ever been loaded from the record book. Live rows
 // alone don't count: until the DB list has been fetched the table is incomplete.
 let recentLoaded = false
+// The same fact for the template: whether an empty list really means "nothing ever".
+const recentChecked = ref(false)
 
 async function loadAggregates() {
   const seq = ++aggSeq
@@ -281,6 +290,7 @@ async function loadRecent() {
   // a DB row (see sameCall).
   recent.value = mergeRecent(fetched, recent.value || [])
   recentLoaded = true
+  recentChecked.value = true
 }
 
 // A failed load shows the banner and dashes: aggregates are cleared so no
@@ -424,21 +434,21 @@ function kpi(fmt) {
 const spend = computed(() => kpi((s) => money(s.spend_usd)))
 // Spend only sums costs the pricing table knows. When served requests carried an
 // unknown price, say so next to the total rather than let it read as complete.
-const spendSub = computed(() => {
+const spendNote = computed(() => {
   const n = summary.value?.unpriced_requests
   if (typeof n !== 'number' || n <= 0) return ''
-  return `${integer(n)} served ${n === 1 ? 'request' : 'requests'} unpriced, not included`
+  return `${integer(n)} served ${n === 1 ? 'request has' : 'requests have'} no known price and ${n === 1 ? 'is' : 'are'} not included.`
 })
 const saved = computed(() => kpi((s) => money(s.savings_usd)))
 const requests = computed(() => kpi((s) => integer(s.requests)))
 const requestsSub = computed(() => {
   if (!summary.value) return ''
-  return `${integer(summary.value.cache_hits)} cached · ${integer(summary.value.routed_down)} routed down`
+  return `${integer(summary.value.cache_hits)} from cache, ${integer(summary.value.routed_down)} sent to a cheaper model`
 })
 const passRate = computed(() => kpi((s) => percent(s.eval?.pass_rate)))
 const passRateSub = computed(() => {
   if (!summary.value) return ''
-  return `${integer(summary.value.eval?.count)} scored`
+  return `${integer(summary.value.eval?.count)} checked`
 })
 // The AWS bill tile. Amounts arrive as decimal strings of dollars and cents, so they
 // are shown with exactly two decimals (not the small-amount AI-spend formatter). A
@@ -450,14 +460,14 @@ function usd(raw) {
 }
 const awsConnected = computed(() => usd(awsCost.value?.month_to_date) !== null)
 const awsBill = computed(() => {
-  if (awsCost.value) return awsConnected.value ? usd(awsCost.value.month_to_date) : 'not connected'
+  if (awsCost.value) return awsConnected.value ? usd(awsCost.value.month_to_date) : 'Not connected'
   return failed.value ? '-' : null
 })
 const awsBillSub = computed(() => {
   if (!awsCost.value) return ''
-  if (!awsConnected.value) return 'connect AWS in Settings'
+  if (!awsConnected.value) return '' // the tile shows a link to Settings instead
   const y = usd(awsCost.value.yesterday)
-  return y === null ? '' : `yesterday ${y}`
+  return y === null ? '' : `${y} yesterday`
 })
 // Phase 24b: the findings panel shows once AWS is connected. Phase 29: the operator is
 // no exception, GET /scanner/connect reports its own switch as connected or
@@ -469,16 +479,18 @@ const awsPanelVisible = computed(() => {
 // A loaded summary with no guardrails object renders dashes, not "Loading…".
 const guardrails = computed(() => (summary.value ? summary.value.guardrails ?? {} : null))
 // The month's request count once the summary has loaded; null while loading or after a
-// failed fetch, so the first-request card never shows on an unknown count. A count of
-// zero puts that card above the tiles, holds the tiles back, and hides the two panels
-// that would only be empty. It leaves on its own when a refresh or the live stream
-// brings the count above zero.
+// failed fetch, so nothing below is ever decided on an unknown count.
 const requestCount = computed(() => {
   if (!summary.value || failed.value) return null
   const n = summary.value.requests
   return typeof n === 'number' ? n : null
 })
-const firstRequest = computed(() => requestCount.value === 0)
+// Nothing sent this month. The tiles and the model bars would only be zeros, so they
+// wait. They come back on their own when a refresh or the live stream brings a request.
+const quietMonth = computed(() => requestCount.value === 0)
+// Nothing sent ever: a quiet month and an empty record book. Every month starts at zero,
+// so the count alone would tell a regular user to send their "first" request each time.
+const firstRequest = computed(() => quietMonth.value && recentChecked.value && recent.value?.length === 0)
 </script>
 
 <template>
@@ -487,53 +499,161 @@ const firstRequest = computed(() => requestCount.value === 0)
   <Saving v-else-if="view === 'saving'" />
   <LoginScreen v-else-if="view === 'login'" :signed-out="signedOut" />
   <SetupScreen v-else-if="view === 'setup'" mode="onboarding" @done="onSetupDone" />
-  <SetupScreen
-    v-else-if="view === 'settings'"
-    mode="settings"
-    @done="onSettingsDone"
-    @budget-saved="onBudgetSaved"
-    @aws-changed="refreshAws"
-  />
-  <div v-else class="page">
-    <header class="header">
-      <div class="brand">
-        <img class="brand-logo" :src="logoSrc" alt="" width="24" height="24" />
-        <h1 class="brand-name">slice</h1>
-        <span class="brand-path">/ dashboard</span>
+  <div v-else>
+    <div class="band">
+      <div class="wrap">
+        <header class="header">
+          <a class="brand" :href="DASHBOARD_PATH" @click.prevent="openDashboard"><img class="brand-logo" :src="cake" alt="" />slice</a>
+          <span v-if="monthName(month)" class="month">{{ monthName(month) }} {{ month.slice(0, 4) }}</span>
+          <LivePill :status="liveStatus" />
+          <a class="nav" href="https://sliceapp.dev/how-to" target="_blank" rel="noopener">How to</a>
+          <button v-if="view === 'dashboard'" class="nav" type="button" @click="openSettings">Settings</button>
+          <button v-else class="nav" type="button" @click="openDashboard">Dashboard</button>
+          <button class="nav" type="button" @click="onLogout">Log out<span v-if="accountLogin" class="account">&nbsp;{{ accountLogin }}</span></button>
+        </header>
+        <div v-if="error" class="banner" role="alert">Backend unavailable: {{ error }}</div>
+        <TeamBudgets :data="teams" :failed="failed" :preview-cap="capPreview" />
       </div>
-      <div class="header-right">
-        <span class="meta">this month · {{ month ?? '-' }}</span>
-        <span v-if="accountLogin" class="meta account">{{ accountLogin }}</span>
-        <LivePill :status="liveStatus" />
-        <a class="settings howto" href="https://sliceapp.dev/how-to" target="_blank" rel="noopener">How to</a>
-        <button class="settings" type="button" @click="openSettings">Settings</button>
-        <button class="signout" type="button" @click="onLogout">Log out</button>
-      </div>
-    </header>
-
-    <div v-if="error" class="banner" role="alert">
-      Backend unavailable: {{ error }}
     </div>
 
-    <main class="grid">
-      <FirstRequestCard class="span-4" :requests="requestCount" />
-      <div class="kpis" :class="{ dimmed: firstRequest }">
-        <KpiTile label="spend this month" :value="spend" :sub="spendSub" :failed="failed" tone="cherry" tint="lavender" />
-        <KpiTile label="bill this month" :icon="awsMark" icon-alt="AWS" :value="awsBill" :sub="awsBillSub" :failed="failed" tint="white" />
-        <KpiTile label="saved this month" :value="saved" :failed="failed" tone="teal" tint="green" />
-        <KpiTile label="requests" :value="requests" :sub="requestsSub" :failed="failed" tint="bluegrey" />
-        <KpiTile label="eval pass rate" :value="passRate" :sub="passRateSub" :failed="failed" tint="amber" />
+    <SetupScreen
+      v-if="view === 'settings'"
+      mode="settings"
+      @done="onSettingsDone"
+      @budget-saved="onBudgetSaved"
+      @aws-changed="refreshAws"
+      @cap-preview="capPreview = $event"
+    />
+    <main v-else>
+      <FirstRequestCard v-if="firstRequest" />
+      <dl v-if="!quietMonth" class="numbers wrap">
+        <KpiTile label="Saved this month" :value="saved" :sub="failed ? '' : 'compared with the models you asked for'" :failed="failed" />
+        <KpiTile label="Requests" :value="requests" :sub="requestsSub" :failed="failed" />
+        <KpiTile label="Answers that passed" :value="passRate" :sub="passRateSub" :failed="failed" />
+        <GuardrailsTile :guardrails="guardrails" :failed="failed" />
+        <KpiTile label="bill" :icon="awsMark" icon-alt="AWS" :value="awsBill" :words="Boolean(awsCost) && !awsConnected" :sub="awsBillSub" :failed="failed">
+          <template v-if="awsCost && !awsConnected" #default><button class="link" type="button" @click="openSettings">Connect it in Settings</button></template>
+        </KpiTile>
+      </dl>
+      <div v-if="!firstRequest" class="wrap" :class="{ quiet: quietMonth }">
+        <ModelsChart v-if="!quietMonth" :data="models" :teams="teams" :spend="spend" :note="spendNote" :failed="failed" />
+        <RecentCalls :rows="recent" :month="month" :failed="failed" />
       </div>
-
-      <TeamBudgets class="span-2" :data="teams" :failed="failed" />
-      <ModelsChart v-if="!firstRequest" class="span-2" :data="models" :failed="failed" />
-
-      <FindingsPanel v-if="awsPanelVisible" class="span-4" :data="findings" :failed="failed" />
-
-      <RecentCalls v-if="!firstRequest" class="span-4" :rows="recent" :failed="failed" />
-
-      <GuardrailsTile :guardrails="guardrails" :failed="failed" />
-      <SliceKeyCard class="span-2" @auth-error="onKeyAuthError" />
+      <FindingsPanel v-if="awsPanelVisible" :data="findings" :failed="failed" />
+      <div class="wrap key-wrap" :class="{ quiet: awsPanelVisible || firstRequest }">
+        <SliceKeyCard @auth-error="onKeyAuthError" />
+      </div>
     </main>
   </div>
 </template>
+
+<style scoped>
+.band {
+  overflow: hidden;
+  background: var(--pink);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  padding-block: 16px;
+}
+
+.header .brand {
+  margin-right: auto;
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav:hover {
+  text-decoration: underline;
+}
+
+.banner {
+  margin-block: 8px 16px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: var(--cherry);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* The month's numbers: money saved leads, the rest follow, divided by rules. */
+.numbers {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr;
+  gap: 28px 0;
+  padding-block: 40px;
+}
+
+.numbers > :deep(*) {
+  padding-inline: 22px;
+  border-left: 2px solid var(--ink);
+}
+
+.numbers > :deep(:first-child) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.numbers > :deep(:first-child) {
+  --size: clamp(40px, 4.4vw, 64px);
+}
+
+.numbers .link {
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+
+/* A section that opens the page, or follows a band, needs no rule above it. */
+.quiet > :deep(.section:first-child) {
+  border-top: 0;
+}
+
+@media (max-width: 1000px) {
+  .numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .numbers > :deep(:first-child) {
+    grid-column: 1 / -1;
+  }
+
+  .numbers > :deep(:nth-child(even)) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .header {
+    gap: 2px 16px;
+    font-size: 15px;
+  }
+
+  .month,
+  .account {
+    display: none;
+  }
+
+  .numbers > :deep(*) {
+    padding-inline: 0 14px;
+  }
+
+  .numbers > :deep(:nth-child(odd):not(:first-child)) {
+    padding-left: 14px;
+  }
+}
+</style>

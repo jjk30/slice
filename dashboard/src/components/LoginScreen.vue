@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { apiBase } from '../api.js'
-import { lastLogin, forgetLogin } from '../auth.js'
-import githubMark from '../assets/github-mark.png'
+import { lastLogin, forgetLogin, hasAgreed, rememberAgreed } from '../auth.js'
+import cake from '../assets/cake.svg'
+import Icon from './Icon.vue'
+import PrivacyNote from './PrivacyNote.vue'
 
 // Phase 21: GitHub sign-in for the dashboard. The button is a full-page redirect to the
 // gateway's /auth/github/login, which sends the browser to GitHub and back and sets the
@@ -11,10 +13,13 @@ import githubMark from '../assets/github-mark.png'
 // Phase 22a: `signedOut` is set by App.vue right after a Log out, so this screen shows a
 // one-line "Signed out" note instead of looking like a fresh, never-signed-in visit.
 // Returning mode: when a previous sign-in left its GitHub username in localStorage (see
-// rememberLogin in auth.js, written only from the gateway's own session), the card says
-// "Welcome back." and the button reads "Log in as {name}". It is the same GitHub
-// sign-in either way; the name is only wording. "Use a different GitHub account" forgets
-// the name and drops the card back to the plain mode without a reload.
+// rememberLogin in auth.js, written only from the gateway's own session), the heading
+// says "Welcome back, {name}." It is the same GitHub sign-in either way; the name is only
+// wording. "Use a different account" forgets the name and drops the screen back to the
+// plain mode without a reload.
+// Nobody is sent to GitHub before they have said yes to the privacy note. A yes is
+// remembered in this browser (auth.js); a no just closes the note, and the next click on
+// the button asks again.
 const props = defineProps({
   signedOut: { type: Boolean, default: false },
 })
@@ -33,211 +38,141 @@ const loginError = computed(() => {
   return ''
 })
 
-function signIn() {
+const note = ref(null)
+
+function goToGitHub() {
   window.location.href = apiBase() + '/auth/github/login'
+}
+
+function signIn() {
+  if (hasAgreed()) goToGitHub()
+  else note.value.open()
+}
+
+function onAgree() {
+  rememberAgreed()
+  goToGitHub()
 }
 </script>
 
 <template>
-  <div class="login">
-    <div class="login-card card">
-      <div class="brand">
-        <img class="brand-logo" src="/favicon.png" alt="" width="28" height="28" />
-        <h1 class="brand-name">slice</h1>
+  <main class="login">
+    <div class="wrap">
+      <div>
+        <a class="brand" href="https://sliceapp.dev/"><img class="brand-logo" :src="cake" alt="" />slice</a>
+        <h1>{{ remembered ? `Welcome back, ${remembered}.` : 'See where your AI money goes.' }}</h1>
+        <p v-if="signedOut && !loginError && !remembered" class="signed-out" role="status">Signed out</p>
+        <p v-if="loginError" class="login-error" role="alert">{{ loginError }}</p>
+        <div class="actions">
+          <button type="button" class="btn" @click="signIn"><Icon name="github" />Log in with GitHub</button>
+          <button v-if="remembered" type="button" class="link" @click="useDifferentAccount">Use a different account</button>
+        </div>
+        <div class="small-print">
+          <p class="cookie-note">
+            slice keeps your GitHub username, your email, and the model, tokens and cost of
+            each request. Never your Anthropic key. One cookie keeps you signed in.
+            <a href="https://sliceapp.dev/privacy" target="_blank" rel="noopener">Read the privacy page</a>
+          </p>
+          <p class="new-here">
+            New here? Install the CLI first, about three minutes.
+            <a href="https://sliceapp.dev/how-to">Set up slice</a>
+          </p>
+        </div>
       </div>
-      <p class="lede">{{ remembered ? 'Welcome back.' : 'Sign in to your dashboard.' }}</p>
-      <p v-if="signedOut && !loginError && !remembered" class="signed-out" role="status">Signed out</p>
-      <p v-if="loginError" class="login-error" role="alert">{{ loginError }}</p>
-      <button type="button" class="submit" @click="signIn">
-        <img class="gh-mark" :src="githubMark" alt="" />{{ remembered ? `Log in as ${remembered}` : 'Sign in with GitHub' }}
-      </button>
-      <p class="cookie-note">
-        Signing in sets one cookie so slice can keep you logged in. Nothing else is tracked.
-      </p>
-      <button v-if="remembered" type="button" class="switch-account" @click="useDifferentAccount">
-        Use a different GitHub account
-      </button>
-      <p class="new-here">
-        New here? Install the CLI first, about three minutes.
-        <a href="https://sliceapp.dev/how-to">Set up slice</a>
-      </p>
-      <p class="hint">
-        The terminal uses <code class="mono">slice login</code> instead, which hands out a
-        slice key for the CLI. This dashboard signs you in through GitHub.
-      </p>
+      <img class="cake" :src="cake" alt="" />
     </div>
-  </div>
+    <PrivacyNote ref="note" @agree="onAgree" />
+  </main>
 </template>
 
 <style scoped>
 .login {
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
-  place-items: center;
-  padding: var(--s3);
-  background: var(--paper);
+  align-items: center;
+  overflow: hidden;
+  background: var(--pink);
 }
 
-.login-card {
+.wrap {
   width: 100%;
-  max-width: 380px;
-  padding: var(--s4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 6vw;
+  align-items: center;
+  padding-block: 40px;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  width: fit-content;
 }
 
-.brand-name {
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0;
-  color: var(--ink);
+h1 {
+  margin-top: 34px;
+  font-size: clamp(38px, 5vw, 76px);
+  overflow-wrap: anywhere;
 }
 
-.lede {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-
+.signed-out,
 .login-error {
-  margin: 0;
-  font-size: 13px;
-  color: var(--cherry, #b3261e);
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 600;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* Cherry text is too faint on pink, so the error sits on white. */
+.login-error {
+  width: fit-content;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--cherry);
 }
 
-.label {
-  font-size: 12px;
-  color: var(--muted);
+.actions {
+  margin-top: 30px;
 }
 
-.key-row {
-  display: flex;
-  gap: 8px;
+.actions .btn {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 17px;
 }
 
-.input {
-  flex: 1;
-  padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 13px;
+.small-print {
+  display: grid;
+  gap: 10px;
+  max-width: 34em;
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
 }
 
-.input:focus {
-  outline: 2px solid var(--teal);
-  outline-offset: 1px;
-  border-color: transparent;
+.cake {
+  width: min(100%, 520px);
+  height: auto;
+  justify-self: center;
+  animation: land .8s cubic-bezier(.3, 1.35, .5, 1);
 }
 
-.reveal {
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 12px;
+@keyframes land {
+  from { transform: translateY(-70vh) rotate(-24deg); }
 }
 
-.signed-out {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
+@media (max-width: 820px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 11px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--teal);
-  color: #fff;
-  font-weight: 500;
-  font-size: 14px;
-  cursor: pointer;
-}
+  .cake {
+    order: -1;
+    width: 190px;
+    justify-self: start;
+  }
 
-/* The GitHub mark, used as-is: fixed height, width follows its aspect ratio (no stretch). */
-.gh-mark {
-  height: 18px;
-  width: auto;
-  display: block;
-}
-
-.submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* A link in the muted body style; a button underneath so it is keyboard-reachable. */
-.switch-account {
-  align-self: flex-start;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: var(--body);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.switch-account:hover {
-  color: var(--ink);
-}
-
-.new-here {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.new-here a {
-  color: var(--teal-text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.cookie-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.hint code {
-  background: var(--surface);
-  padding: 1px 5px;
-  border-radius: 5px;
+  h1 {
+    margin-top: 22px;
+  }
 }
 </style>

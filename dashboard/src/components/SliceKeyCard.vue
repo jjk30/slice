@@ -8,6 +8,8 @@ import { getJson, postJson, AuthError } from '../api.js'
 // and revokes the old one. The rotate reply carries the full plain key exactly once,
 // we show it with a copy button until the user dismisses it, then only the masked row
 // remains. The plain key is never stored and never re-fetched.
+// A rotate revokes every live key on the account, the laptop's included, so the button
+// asks first and says so.
 const emit = defineEmits(['auth-error'])
 
 // The masked key: { prefix, last4, created_at } or null (no key yet). `null` while loading.
@@ -18,6 +20,7 @@ const loadFailed = ref(false)
 // The full plain key from the most recent rotate, shown once. Null the rest of the time.
 const revealed = ref(null)
 const rotating = ref(false)
+const asking = ref(false)
 const rotateError = ref('')
 const copied = ref(false)
 
@@ -36,7 +39,7 @@ const createdLabel = computed(() => {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 })
 
 async function load() {
@@ -50,6 +53,12 @@ async function load() {
   } finally {
     loaded.value = true
   }
+}
+
+// With no live key there is nothing to turn off, so there is nothing to ask.
+function startRotate() {
+  if (card.value) asking.value = true
+  else rotate()
 }
 
 async function rotate() {
@@ -66,6 +75,7 @@ async function rotate() {
     rotateError.value = e.message || 'Could not create a new key.'
   } finally {
     rotating.value = false
+    asking.value = false
   }
 }
 
@@ -90,144 +100,76 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="card panel key-card">
-    <div class="panel-head">
-      <h2 class="panel-title">Your slice key</h2>
+  <section class="section split">
+    <div>
+      <h2>Your slice key</h2>
+      <p v-if="card && !revealed" class="soft">
+        <template v-if="keyName">Named {{ keyName }}. </template><template v-if="createdLabel">Made on {{ createdLabel }}.</template>
+      </p>
     </div>
 
     <!-- The full key, shown once right after a rotate. -->
-    <div v-if="revealed" class="reveal">
-      <code class="mono key-full">{{ revealed }}</code>
-      <div class="reveal-row">
-        <button type="button" class="copy-btn" @click="copyKey">
-          {{ copied ? 'Copied' : 'Copy' }}
-        </button>
-        <button type="button" class="dismiss-btn" @click="dismiss">Done</button>
+    <div v-if="revealed">
+      <code class="key">{{ revealed }}</code>
+      <p class="once">Copy it now. You won't see it again.</p>
+      <div class="actions">
+        <button type="button" class="btn" @click="copyKey">{{ copied ? 'Copied' : 'Copy' }}</button>
+        <button type="button" class="link" @click="dismiss">Done</button>
       </div>
-      <p class="warn">Copy it now. You won't see it again.</p>
     </div>
 
-    <!-- Otherwise the masked row (or empty / loading / failed states). -->
-    <template v-else>
+    <!-- Otherwise the masked key (or empty / loading / failed states). -->
+    <div v-else>
       <p v-if="!loaded" class="loading">Loading…</p>
       <p v-else-if="loadFailed" class="empty">-</p>
-      <template v-else-if="card">
-        <div class="key-row">
-          <code class="mono key-masked">{{ masked }}</code>
-          <span v-if="keyName" class="key-name">{{ keyName }}</span>
-        </div>
-        <p v-if="createdLabel" class="meta created">Created {{ createdLabel }}</p>
-      </template>
+      <code v-else-if="card" class="key">{{ masked }}</code>
       <p v-else class="empty">No active key.</p>
 
-      <p v-if="rotateError" class="key-error" role="alert">{{ rotateError }}</p>
-      <button type="button" class="create-btn" :disabled="rotating" @click="rotate">
-        {{ rotating ? 'Creating…' : 'Create new key' }}
-      </button>
-    </template>
+      <div v-if="asking" class="ask" role="group" aria-label="Create a new key">
+        <p>
+          <b>This turns off every key you have now,</b> including the one on your laptop.
+          You'll need to run <code>slice login</code> again there.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn" :disabled="rotating" @click="rotate">
+            {{ rotating ? 'Creating…' : 'Turn off old keys and create' }}
+          </button>
+          <button type="button" class="link" :disabled="rotating" @click="asking = false">Keep my key</button>
+        </div>
+      </div>
+      <div v-else class="actions">
+        <button type="button" class="btn line" :disabled="rotating || !loaded" @click="startRotate">
+          {{ rotating ? 'Creating…' : 'Create new key' }}
+        </button>
+      </div>
+      <p v-if="rotateError" class="error" role="alert">{{ rotateError }}</p>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.key-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.key {
+  font-size: clamp(17px, 2.1vw, 26px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.key-masked,
-.key-full {
-  font-size: 14px;
-  color: var(--ink);
-  word-break: break-all;
+.once {
+  margin-top: 8px;
 }
 
-.key-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.actions {
+  margin-top: 18px;
 }
 
-.key-name {
-  padding: 1px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
+.ask {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--rose);
 }
 
-.key-full {
-  display: block;
-  padding: 10px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.created {
-  margin: 0;
-}
-
-.reveal {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.reveal-row {
-  display: flex;
-  gap: 8px;
-}
-
-.warn {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.key-error {
-  margin: 0;
-  font-size: 13px;
-  color: var(--cherry, #b3261e);
-}
-
-.create-btn {
-  align-self: flex-start;
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.create-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.copy-btn {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--teal);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.dismiss-btn {
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  cursor: pointer;
+.error {
+  margin-top: 12px;
 }
 </style>

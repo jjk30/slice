@@ -1,13 +1,13 @@
 # Dashboard image assets
 
-Brand marks imported by the Vue components (bundled by Vite at build time).
+Images and fonts imported by the Vue components and `styles.css` (bundled by Vite at
+build time, so they are served from `/assets` on our own origin).
 
-- `aws-logo.png`: the AWS "Smile" logo. Shown ~18px tall, left of the
-  "Create the read-only role in AWS" button on the setup and settings screens
-  (`components/SetupScreen.vue`). Used as-is: no recolor, no stretch.
-- `github-mark.png`: the GitHub Invertocat mark. Shown ~18px tall, left of the
-  "Sign in with GitHub" button on the login page (`components/LoginScreen.vue`).
+- `cake.svg`: the slice cake, traced from the logo. The header, the sign-in page, the
+  privacy note and the signing-out and saving screens use it.
+- `aws-mark.svg`: the AWS mark, beside the AWS bill, the findings and the connect form.
+- `fonts/`: Dela Gothic One, Instrument Sans and Plus Jakarta Sans (all SIL Open Font
+  License), the same files as `website/fonts/`.
 
-Drop the two PNGs here with exactly these names. The dashboard build
-(`npm run build`) resolves them via `import ... from '../assets/<name>.png'`, so
-both files must be present for the build to succeed.
+The GitHub and model provider marks are paths in `src/marks.js`, drawn by
+`components/Icon.vue`.

@@ -1,648 +1,269 @@
-/* slice dashboard, design tokens lifted from the marketing mockups (hero.html).
-   The cream light theme is the default and the only automatic theme: it renders the
-   same whatever the OS setting. A dark token set is kept behind a manual `html.dark`
-   class for later: nothing applies it automatically. Spacing is an 8px scale. */
+/* slice dashboard. The same fixed candy palette and fonts as the website: the monthly cap
+   is the cake, spend is what has been eaten. One light theme, whatever the OS setting. */
 
-:root {
-  --ink: #1A1714;
-  --paper: #FBF8F1;
-  --surface: #F4EDE0;
-  --card: #fff;
-  --cherry: #E2535F;
-  --teal: #0F6E56;
-  --amber: #C07C1E;
-  --muted: #6E665C;
-  --line: rgba(26, 23, 20, .11);
-  --line-strong: rgba(26, 23, 20, .18);
-  /* Text on the surface in each accent. Same as the fills in light mode; the dark
-     variant lightens them so they still clear contrast on ink. */
-  --cherry-text: #E2535F;
-  --teal-text: #0F6E56;
-  --amber-text: #C07C1E;
-  /* Soft washes for pills. */
-  --teal-wash: rgba(15, 110, 86, .10);
-  --cherry-wash: rgba(226, 83, 95, .10);
-  --amber-wash: rgba(192, 124, 30, .12);
-  --hover: rgba(26, 23, 20, .035);
-  --selection: #EAC58C;
-  /* Soft tinted KPI cards (background / border), like the marketing stat cards.
-     Text on them is ink; sublines use a slightly deeper muted so they stay readable. */
-  --tint-lavender: #E9E7F6;
-  --tint-lavender-line: #D3CFEA;
-  --tint-green: #E0EFE5;
-  --tint-green-line: #C6DFCF;
-  --tint-bluegrey: #E3EAF2;
-  --tint-bluegrey-line: #CBD7E5;
-  --tint-amber: #F6ECD9;
-  --tint-amber-line: #E9D6B4;
-  --tint-rose: #F6E3E6;
-  --tint-rose-line: #EACBD2;
-  --muted-on-tint: #5E574E;
-  /* Provider identity dots (Recent calls, Spend by model). Distinct hues, not
-     brand logos; deliberately apart from the status-pill teal/amber/cherry. */
-  --prov-anthropic: #C6603D;
-  --prov-openai: #10876E;
-  --prov-google: #3B7BC4;
-  --prov-nvidia: #6FA800;
-  --prov-other: #9A8F7E;
-
-  --display: 'Bricolage Grotesque', sans-serif;
-  --body: 'Inter', sans-serif;
-  --mono: 'JetBrains Mono', monospace;
-
-  --r: 14px;
-  --r-lg: 18px;
-  --s1: 8px;
-  --s2: 16px;
-  --s3: 24px;
-  --s4: 32px;
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('./assets/fonts/dela-gothic-one.woff2') format('woff2');
+  font-display: swap;
 }
 
-/* Dark token set, manual only (add class="dark" to <html>); never applied by the
-   OS setting. Ink background, paper text, the same cherry / teal / amber. */
-html.dark {
-  --ink: #FBF8F1;
-  --paper: #1A1714;
-  --surface: #2A2521;
-  --card: #211D1A;
-  --muted: #A89F92;
-  --line: rgba(251, 248, 241, .13);
-  --line-strong: rgba(251, 248, 241, .22);
-  --cherry-text: #F07A83;
-  --teal-text: #4FB596;
-  --amber-text: #E0A052;
-  --teal-wash: rgba(15, 110, 86, .28);
-  --cherry-wash: rgba(226, 83, 95, .22);
-  --amber-wash: rgba(192, 124, 30, .24);
-  --hover: rgba(251, 248, 241, .04);
-  --tint-lavender: #2A2836;
-  --tint-lavender-line: #3D3A52;
-  --tint-green: #1F2E27;
-  --tint-green-line: #2F4839;
-  --tint-bluegrey: #232A33;
-  --tint-bluegrey-line: #36424F;
-  --tint-amber: #332A1C;
-  --tint-amber-line: #4E3E24;
-  --tint-rose: #33232A;
-  --tint-rose-line: #4E3541;
-  --muted-on-tint: #B5ADA1;
-  /* Lifted a touch so the dots keep their identity on the ink background. */
-  --prov-anthropic: #E0805C;
-  --prov-openai: #2CB89A;
-  --prov-google: #6AA6E6;
-  --prov-nvidia: #97C93B;
-  --prov-other: #B5AB99;
+@font-face {
+  font-family: 'Instrument Sans';
+  font-weight: 400 700;
+  src: url('./assets/fonts/instrument-sans.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-weight: 200 800;
+  src: url('./assets/fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --pink: #ff9fcb;
+  --rose: #ffe4f1;
+  --custard: #ffd76e;
+  --pistachio: #bfe0a2;
+  --cherry: #c70f2f;
+  --ink: #33071b;
+  --soft: #7a5266;
+  --hairline: #e9d5de;
+  --display: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --body: 'Instrument Sans', system-ui, sans-serif;
+  --wordmark: 'Plus Jakarta Sans', var(--body);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
 }
 
-html,
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-}
-
-body {
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
-  font-family: var(--body);
-  font-size: 14px;
-  line-height: 1.6;
+  font: 16px/1.5 var(--body);
+  font-variant-numeric: tabular-nums;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: var(--selection);
-  color: #1A1714;
+h1, h2, h3, p, ul, dl, dd, pre, table {
+  margin: 0;
 }
 
-:focus-visible {
-  outline: 2.5px solid var(--amber);
-  outline-offset: 3px;
-  border-radius: 4px;
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1, h2, .big {
+  font-family: var(--display);
+  font-weight: 400;
+  font-variant-numeric: normal;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(24px, 2.3vw, 32px);
 }
 
 a {
   color: inherit;
-  text-decoration: none;
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
 }
 
-.page {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: var(--s3) 28px 56px;
+button, input {
+  font: inherit;
+  color: inherit;
 }
 
-/* ---------- header ---------- */
+button {
+  cursor: pointer;
+}
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s2);
-  min-height: 64px;
-  margin-bottom: var(--s3);
+code, pre {
+  font-family: var(--mono);
+}
+
+::selection {
+  background: var(--custard);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cherry);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- shared pieces ---------- */
+
+.wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: max(4vw, 18px);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 9px;
+  font: 800 25px/1 var(--wordmark);
+  letter-spacing: -.03em;
+  text-decoration: none;
 }
 
 .brand-logo {
-  width: 24px;
-  height: 24px;
+  width: 40px;
+  height: 40px;
   display: block;
-  border-radius: 6px;
 }
 
-.brand-name {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 21px;
-  letter-spacing: .2px;
-  line-height: 1;
-  margin: 0;
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: currentColor;
 }
 
-.brand-path {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--muted);
-  letter-spacing: .2px;
-  white-space: nowrap;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  margin-left: auto;
-}
-
-.meta {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: .3px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.meta.account {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-/* Phase 12: sign out of the slice-key session. */
-/* Phase 23: reopen setup as settings, sharing the sign-out button styling. */
-.signout,
-.settings {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 4px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-/* The How to link shares the header button look; as an anchor it needs the same box. */
-.howto {
-  display: inline-block;
-  line-height: normal;
-}
-
-.signout:hover,
-.settings:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-/* ---------- banner ---------- */
-
-.banner {
-  background: var(--cherry-wash);
-  border: 1px solid rgba(226, 83, 95, .35);
-  color: var(--cherry-text);
-  border-radius: var(--r);
-  padding: 12px var(--s2);
-  margin-bottom: var(--s2);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-/* ---------- grid + cards ---------- */
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s2);
-  /* Panels take their natural height; the KPI cards in a row still line up. */
-  align-items: start;
-}
-
-.grid > .card:not(.panel) {
-  align-self: stretch;
-}
-
-/* The KPI row: five tiles across the full width, on their own sub-grid so the
-   four-column main grid underneath never has to wrap an odd fifth tile. */
-.kpis {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s2);
-  min-width: 0;
-}
-
-.kpis > .card {
-  align-self: stretch;
-}
-
-/* Under the first-request card the tiles are still there, just held back. */
-.kpis.dimmed {
-  opacity: .45;
-}
-
-.span-2 {
-  grid-column: span 2;
-}
-
-.span-4 {
-  grid-column: span 4;
-}
-
-@media (max-width: 880px) {
-  .grid,
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .span-2,
-  .span-4 {
-    grid-column: span 2;
-  }
-}
-
-@media (max-width: 560px) {
-  .page {
-    padding-left: var(--s2);
-    padding-right: var(--s2);
-  }
-  .grid,
-  .kpis {
-    grid-template-columns: 1fr;
-  }
-  .span-2,
-  .span-4 {
-    grid-column: span 1;
-  }
-}
-
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 22px;
-  min-width: 0;
-}
-
-.panel {
-  border-radius: var(--r-lg);
-}
-
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px var(--s2);
-  margin-bottom: var(--s2);
-}
-
-.panel-title {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -.3px;
-  line-height: 1.2;
-  margin: 0;
-}
-
-/* ---------- text helpers ---------- */
-
-.muted {
-  color: var(--muted);
-}
-
-.small {
-  font-size: 12px;
-}
-
-.mono {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-.empty,
-.loading {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 4px 0;
-}
-
-.loading {
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-/* ---------- KPI card ---------- */
-
-/* Soft tinted variants for the five KPI tiles; the guardrails tile and every
-   panel stay white cards on paper. */
-.card.tint-lavender {
-  background: var(--tint-lavender);
-  border-color: var(--tint-lavender-line);
-}
-
-.card.tint-green {
-  background: var(--tint-green);
-  border-color: var(--tint-green-line);
-}
-
-.card.tint-bluegrey {
-  background: var(--tint-bluegrey);
-  border-color: var(--tint-bluegrey-line);
-}
-
-.card.tint-amber {
-  background: var(--tint-amber);
-  border-color: var(--tint-amber-line);
-}
-
-.card.tint-rose {
-  background: var(--tint-rose);
-  border-color: var(--tint-rose-line);
-}
-
-/* The explicit white tile (the AWS bill): the plain card look, same radius, padding
-   and size as the tinted ones, and the standard muted text rather than the tint's. */
-.card.tint-white {
-  background: var(--card);
-  border-color: var(--line);
-}
-
-.card[class*="tint-"]:not(.tint-white) .kpi-label,
-.card[class*="tint-"]:not(.tint-white) .kpi-sub,
-.card[class*="tint-"]:not(.tint-white) .loading {
-  color: var(--muted-on-tint);
-}
-
-/* A label with a leading image: the image 18px tall at its own ratio, 7px before the
-   text, both on one centre line. */
-.kpi-label.with-icon {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.kpi-icon {
-  height: 18px;
-  width: auto;
-  display: block;
-  flex: 0 0 auto;
-}
-
-.kpi-label {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: .3px;
-  margin: 0 0 10px;
-}
-
-.kpi-value {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 32px;
-  letter-spacing: -1px;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  margin: 0;
-  color: var(--ink);
-}
-
-.kpi-value.tone-cherry {
-  color: var(--cherry-text);
-}
-
-.kpi-value.tone-teal {
-  color: var(--teal-text);
-}
-
-.kpi-sub {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  margin: 10px 0 0;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
-}
-
-/* ---------- pills ---------- */
-
-.pill {
+.btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: nowrap;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .2s;
 }
 
-.pill .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: 0 0 auto;
+.btn:focus-visible {
+  border-radius: 99px;
 }
 
-/* live status */
-.pill--live {
-  color: var(--teal-text);
-  border-color: rgba(15, 110, 86, .35);
-}
-
-.pill--live .dot {
-  background: var(--teal);
-}
-
-.pill--reconnecting,
-.pill--offline {
-  color: var(--muted);
-}
-
-.pill--reconnecting .dot,
-.pill--offline .dot {
-  background: var(--muted);
-}
-
-/* HTTP status */
-.pill--ok {
-  color: var(--teal-text);
-  background: var(--teal-wash);
-  border-color: transparent;
-}
-
-.pill--warn {
-  color: var(--amber-text);
-  background: var(--amber-wash);
-  border-color: transparent;
-}
-
-.pill--danger {
-  color: var(--cherry-text);
-  background: var(--cherry-wash);
-  border-color: transparent;
-}
-
-.pill--neutral {
-  color: var(--muted);
-  background: var(--surface);
-  border-color: transparent;
-}
-
-/* ---------- provider dots ---------- */
-
-/* A small colour dot prefixing a model name to signal its provider at a glance
-   (Recent calls, Spend by model). Colour only carries identity; the provider name
-   is always in the dot's title and the model id sits right beside it. */
-.pdot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 8px;
-  flex: 0 0 auto;
-  vertical-align: baseline;
-  background: var(--prov-other);
-}
-
-.pdot--anthropic { background: var(--prov-anthropic); }
-.pdot--openai { background: var(--prov-openai); }
-.pdot--google { background: var(--prov-google); }
-.pdot--nvidia { background: var(--prov-nvidia); }
-.pdot--other { background: var(--prov-other); }
-
-.badge-cached {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--teal-wash);
-  color: var(--teal-text);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .2px;
-}
-
-/* ---------- budget meter ---------- */
-
-.meter {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.meter--unknown {
-  background: transparent;
-  border: 1px dashed var(--line-strong);
-}
-
-.meter-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--teal);
-  transition: width .3s ease;
-}
-
-.meter-fill--warn {
-  background: var(--amber);
-}
-
-.meter-fill--danger {
+.btn:hover:not(:disabled) {
   background: var(--cherry);
 }
 
-/* ---------- tables ---------- */
-
-.table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+.btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.btn.line {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
-th,
-td {
-  text-align: left;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
+.btn.line:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.link {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.soft,
+.loading,
+.empty {
+  color: var(--soft);
+}
+
+.error {
+  color: var(--cherry);
+  font-weight: 600;
+}
+
+/* A section of the page: a rule, a heading, and an optional note on the right. */
+.section {
+  border-top: 2px solid var(--ink);
+  padding-block: 40px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin-bottom: 20px;
+}
+
+/* Words on the left, the thing itself on the right. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 18px 5vw;
+  align-items: start;
+}
+
+.split > div:first-child > p {
+  margin-top: 8px;
+  max-width: 26em;
+}
+
+/* A full-width yellow band. */
+.custard {
+  background: var(--custard);
+  padding-block: 44px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  vertical-align: middle;
+  border: 0;
 }
 
-th {
-  font-family: var(--mono);
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: .3px;
+@media (max-width: 820px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-tbody tr {
-  transition: background .14s ease;
-}
-
-tbody tr:hover {
-  background: var(--hover);
-}
-
-tr:last-child td {
-  border-bottom: 0;
-}
-
-td.num,
-th.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

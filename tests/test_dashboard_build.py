@@ -75,14 +75,14 @@ def test_production_bundle_ships_the_findings_panel(needle):
 
 
 # Phase 25: the per-account budget cap. The Settings field, its one-line note, the
-# endpoint it saves to, the "(default)" marker on the Account budget header, and the
-# per-model token lines must all be in the shipped bundle.
+# endpoint it saves to, the "(default)" marker beside the field, and the per-model
+# token line must all be in the shipped bundle.
 BUDGET_CAP_STRINGS = [
     "Monthly budget cap",
     "slice blocks your requests when spend reaches this. It warns you by email at 80%.",
     "/account/budget",
     "(default)",
-    "tokens on",
+    "many tokens on one model",
 ]
 
 

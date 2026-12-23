@@ -246,7 +246,7 @@ This is a ladder, not a council. The models are tried in order, one at a time, a
 | Tracing | LangSmith | Optional LangChain tracing, a no-op when unset. |
 | Data | PostgreSQL, Redis | Postgres logs every request and holds accounts and keys; Redis holds cache, budgets, and rate limits. |
 | Providers | Anthropic, OpenAI, Google Gemini, NVIDIA NIM | Anthropic is the wire format; the others translate. NIM adds open models with free credits. |
-| Dashboard | Vue 3, Vite, Chart.js | Single-page app fed by read endpoints and a live SSE stream. |
+| Dashboard | Vue 3, Vite | Single-page app fed by read endpoints and a live SSE stream. |
 | Alerts | Resend | Email alerts through Resend, fire and forget. |
 | MCP | mcp (FastMCP) | Stdio server exposing spend, rules, recent requests, and eval over HTTP to the gateway. Writes go through email approval. |
 | Fine-tuning | Hugging Face PEFT on a Colab T4 | Own judge trained on own logs, free GPU, honest benchmark. |
@@ -370,7 +370,7 @@ Run the suite with pytest:
 python -m pytest -q
 ```
 
-The suite collects 1037 tests. CI is defined in [.github/workflows/ci.yml](.github/workflows/ci.yml): on every push and pull request it spins up PostgreSQL 16 and Redis 7 as services, installs the requirements, applies the schema and migrations through the app's own startup path, and runs the full suite. On a push to main, after the tests pass, a second job builds the arm64 image and pushes it to ECR through GitHub OIDC, with no stored AWS keys. CI does not deploy. The box pulls the image by hand.
+The suite collects 1044 tests. CI is defined in [.github/workflows/ci.yml](.github/workflows/ci.yml): on every push and pull request it spins up PostgreSQL 16 and Redis 7 as services, installs the requirements, applies the schema and migrations through the app's own startup path, and runs the full suite. On a push to main, after the tests pass, a second job builds the arm64 image and pushes it to ECR through GitHub OIDC, with no stored AWS keys. CI does not deploy. The box pulls the image by hand.
 
 ## Live
 

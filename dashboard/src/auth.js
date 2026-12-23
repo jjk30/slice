@@ -74,3 +74,24 @@ export function forgetLogin() {
     // Nothing to forget if storage is unavailable.
   }
 }
+
+// Whether this browser has said yes to the privacy note. The website's own note
+// (website/index.html and how-to.html, same origin) reads and writes the same key, so a
+// yes in either place counts for both and nobody is asked twice.
+export const PRIVACY_AGREED_KEY = 'slice-privacy-agreed'
+
+export function hasAgreed() {
+  try {
+    return localStorage.getItem(PRIVACY_AGREED_KEY) === '1'
+  } catch (e) {
+    return false
+  }
+}
+
+export function rememberAgreed() {
+  try {
+    localStorage.setItem(PRIVACY_AGREED_KEY, '1')
+  } catch (e) {
+    // Storage unavailable: the note just shows again next time.
+  }
+}

@@ -15,7 +15,7 @@
 /* Same fixed candy palette as the landing page. The cake is the table of contents. */
 :root{color-scheme:light;--pink:#ff9fcb;--custard:#ffd76e;--pist:#bfe0a2;--cherry:#c70f2f;--ink:#33071b;--display:"Dela Gothic One","Arial Black",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:28px}
+html{overscroll-behavior-y:none;scroll-behavior:smooth;scroll-padding-top:28px}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,pre,figure,dl,dd{margin:0}
 h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
@@ -92,7 +92,7 @@ slice use claude-code</pre></div>
 #cake .ly:hover{transform:translateX(9px)}
 #cake .ly.on{transform:translateX(-34px)}
 #cake a:focus-visible path.bd{stroke:var(--cherry);stroke-width:8}
-#cake text{font-family:var(--display);letter-spacing:-.02em;fill:var(--ink);pointer-events:none}
+#cake text{font-family:var(--display);letter-spacing:-.02em;fill:var(--ink);pointer-events:none}#cake .pl text{pointer-events:auto}
 #cake .in{animation:fall .7s cubic-bezier(.3,1.25,.5,1) backwards}
 @keyframes fall{from{transform:translateY(-760px)}}
 #stack{transition:transform .7s cubic-bezier(.3,1.3,.5,1);transform-box:fill-box;transform-origin:50% 100%}
@@ -232,7 +232,7 @@ print(message.content[0].text)</pre></div>
 <p>Run it twice. The first call is billed. The second comes from cache at $0, because slice keeps an answer for one hour. The answer may come from a cheaper model than you asked for, and its <code>model</code> field says which.</p>
 <div class="film"><figure data-i="03-curl-twice" data-w="2529" data-h="276">About 5 seconds, then under a tenth of one</figure><figure data-i="03-recent-calls" data-w="1702" data-h="434" class="lt">The repeat, marked cached at $0.00</figure></div>
 <h3>What slice sees and keeps</h3>
-<dl><div><dt>Passes through</dt><dd>Only the request your tool sends to the model. That can include code your tool puts in the prompt. slice never opens your files itself.</dd></div><div><dt>Kept</dt><dd>Model, tokens, cost, status and time, and possibly the first 4,000 characters of your prompt. Answers are cached for one hour.</dd></div><div><dt>Sent on to</dt><dd>The model that answers. If a cheap answer fails its check, the next model gets the same prompt, never more than three in all. Haiku can also read a request to sort it, check an answer or score a small sample.</dd></div><div><dt>Never kept</dt><dd>Your Anthropic key. It rides through to Anthropic and is not saved.</dd></div></dl>
+<dl><div><dt>Passes through</dt><dd>Only the request your tool sends to the model. That can include code your tool puts in the prompt. slice never opens your files itself.</dd></div><div><dt>Kept</dt><dd>Model, tokens, cost, status and time. Answers are cached for one hour.</dd></div><div><dt>Sent on to</dt><dd>The model that answers. If a cheap answer fails its check, the next model gets the same prompt, never more than three in all. Haiku can also read a request to sort it, check an answer or score a small sample.</dd></div><div><dt>Never kept</dt><dd>The text of your prompts, or your Anthropic key. They ride through and are not saved.</dd></div></dl>
 <p>The <a href="/privacy" target="_blank" rel="noopener">privacy page</a> has the full list, and you can check it in the <a href="https://github.com/jjk30/slice" target="_blank" rel="noopener">code on GitHub</a>.</p>
 </section>
 
@@ -411,7 +411,7 @@ addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy
   <div class="hd"><i class="lg"></i><h2 id="pvt">Before you open the dashboard</h2></div>
   <div class="bd">
     <ul>
-      <li><b>What slice keeps</b>Your GitHub username, your email, and the model, tokens and cost of each request. The start of a prompt may be kept too.</li>
+      <li><b>What slice keeps</b>Your GitHub username, your email, and the model, tokens and cost of each request. The text of your prompts is not saved.</li>
       <li><b>What it never keeps</b>Your Anthropic key or your GitHub password.</li>
       <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
     </ul>

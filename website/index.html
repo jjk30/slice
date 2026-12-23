@@ -15,7 +15,7 @@
 /* One fixed candy palette in both themes: frosting, custard, pistachio, cherry, plum ink */
 :root{color-scheme:light;--pink:#ff9fcb;--custard:#ffd76e;--pist:#bfe0a2;--cherry:#c70f2f;--ink:#33071b;--white:#fff;--display:"Dela Gothic One","Arial Black",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px}
+html{scroll-padding-top:80px;overscroll-behavior-y:none}
 body{margin:0;background:var(--pink);color:var(--ink);font:17px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ol,pre{margin:0}
 h1,h2{font-family:var(--display);font-weight:400;line-height:1.06;letter-spacing:-.025em;text-wrap:balance}
@@ -246,7 +246,7 @@ export ANTHROPIC_AUTH_TOKEN=<i>(your slice key)</i></pre><button data-c="slice u
 <section class="band" id="trust">
   <div class="in">
     <h2>What it sees, and what it never touches.</h2>
-    <div><h3>Kept</h3><p>Each call's model, tokens, cost and status, and possibly the first 4,000 characters of your prompt. Answers are cached for one hour. The <a href="/privacy" target="_blank" rel="noopener">privacy page</a> has the full list.</p></div>
+    <div><h3>Kept</h3><p>Each call's model, tokens, cost and status, never the text of your prompts. Answers are cached for one hour. The <a href="/privacy" target="_blank" rel="noopener">privacy page</a> has the full list.</p></div>
     <div><h3>Never touched</h3><p>Your repo, your machine, your environment variables. And you can check: slice is <a style="white-space:nowrap" href="https://github.com/jjk30/slice" target="_blank" rel="noopener"><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-github"/></svg> open source</a>, yours to read line by line or run on your own box.</p></div>
     <div><h3><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-aws"/></svg> AWS, if you want it</h3><p>Connect a read-only role to see your cloud bill next to AI spend and get warned about mistakes like a public bucket. It cannot open a file, read a secret or change anything, and you can revoke it any time.</p></div>
   </div>
@@ -282,7 +282,11 @@ export ANTHROPIC_AUTH_TOKEN=<i>(your slice key)</i></pre><button data-c="slice u
 
 <style>
 footer{background:var(--ink);color:#fff;overflow:hidden;padding:clamp(70px,8vw,120px) max(5vw,18px) 34px}
-footer .row{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px}
+/* The word and the cake are drawings: they never sit over a link or take a click. */
+#word{pointer-events:none}
+/* The footer fills the window, so the end of the page is one colour edge to edge. */
+@media(min-width:761px){footer{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between}}
+footer .row{width:100%;position:relative;z-index:1;max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px}
 footer .btn{background:var(--pink);color:var(--ink)}footer .btn:hover{background:#fff}
 #word{position:relative;font:400 31vw/1 var(--display);letter-spacing:-.06em;text-align:center;color:var(--pink);margin:clamp(40px,8vw,150px) 0 4vw;--k:1;--d:0;--q:0}
 #cake{position:absolute;left:58.5%;top:-7.4vw;width:20vw;height:20vw;transform-origin:50% 92%;transform:translate(calc(var(--k)*3.2vw),calc(var(--k)*-1.4vw - var(--d)*46vw)) rotate(calc(var(--d)*-70deg)) scale(calc(1 + var(--q)*.12),calc(1 - var(--q)*.16))}
@@ -644,7 +648,7 @@ requestAnimationFrame(tick);
   <div class="hd"><i class="lg"></i><h2 id="pvt">Before you open the dashboard</h2></div>
   <div class="bd">
     <ul>
-      <li><b>What slice keeps</b>Your GitHub username, your email, and the model, tokens and cost of each request. The start of a prompt may be kept too.</li>
+      <li><b>What slice keeps</b>Your GitHub username, your email, and the model, tokens and cost of each request. The text of your prompts is not saved.</li>
       <li><b>What it never keeps</b>Your Anthropic key or your GitHub password.</li>
       <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
     </ul>

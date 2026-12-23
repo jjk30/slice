@@ -11,6 +11,7 @@ checkout still passes.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -69,17 +70,17 @@ def test_tile_source_carries_the_split_line():
     source = TILE.read_text(encoding="utf-8")
     assert "blocked_by_source" in source
     assert "none yet" in source
-    assert 'class="kpi-sub by-source"' in source
+    assert 'class="by-source"' in source
 
 
 def test_tile_renders_the_split_line():
     with_blocks, none_yet, loading = _render([_guardrails(3, 2, 1), _guardrails(0, 0, 0), {"guardrails": None}])
-    # The total as before, then the split on its own small line under it.
-    assert '<p class="tone-cherry kpi-value">3</p>' in with_blocks
+    # The total, then the split on its own small line under it.
+    assert re.search(r'<dd class="[^"]*alert[^"]*"[^>]*>3</dd>', with_blocks)
     assert with_blocks.index("kpi-value") < with_blocks.index("by-source")
-    assert '<p class="kpi-sub by-source">2 email, 1 gateway</p>' in with_blocks
+    assert re.search(r'<span class="by-source"[^>]*>2 email, 1 gateway</span>', with_blocks)
     # Both zero: "none yet", in ink (no cherry).
-    assert '<p class="kpi-value">0</p>' in none_yet
-    assert '<p class="kpi-sub by-source">none yet</p>' in none_yet
+    assert ">0</dd>" in none_yet and "alert" not in none_yet
+    assert re.search(r'<span class="by-source"[^>]*>none yet</span>', none_yet)
     # Still loading: no split line at all.
     assert "Loading" in loading and "by-source" not in loading

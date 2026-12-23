@@ -1,7 +1,7 @@
 <script setup>
 // The card shown between Settings' Save and the dashboard coming back. App.vue keeps it
 // up while it refetches everything the dashboard shows (and at least a moment longer,
-// so it never flashes). `failed` is for a save that did not go through: the spinner
+// so it never flashes). `failed` is for a save that did not go through: the cake
 // stops and the sentence says the form still holds the changes.
 import StatusCard from './StatusCard.vue'
 
