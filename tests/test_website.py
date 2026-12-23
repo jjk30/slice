@@ -147,7 +147,8 @@ def test_page_links_to_privacy(name):
 def test_privacy_note_opens_before_the_dashboard(name):
     note = re.search(r'<dialog id="pv".*?</dialog>', _read(name), re.S).group(0)
     assert 'href="/privacy"' in note and 'href="https://sliceapp.dev/dashboard"' in note
-    assert "What slice keeps" in note and "Not now" in note
+    assert "What slice keeps" in note
+    assert ">Yes, I agree</a>" in note and ">No</button>" in note
 
 
 # --- Front page ---------------------------------------------------------------

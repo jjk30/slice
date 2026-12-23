@@ -632,10 +632,12 @@ requestAnimationFrame(tick);
 #pv .bd{padding:22px 26px 26px}
 #pv ul{margin:0;padding:0;list-style:none;display:grid;gap:12px;max-width:none}
 #pv b{display:block}
-#pv .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:24px}
+#pv .ask{margin-top:20px;font-weight:600;font-size:18px}
+#pv .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 #pv .go .ok{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
 #pv .go .ok:hover{background:var(--cherry)}
-#pv .go button{margin:0;min-height:44px;padding:0 6px;border:0;background:none;color:inherit;font:600 16px "Instrument Sans",sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+#pv .go button{margin:0;min-height:50px;padding:0 28px;border:0;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ink);background:none;color:inherit;font:600 16px "Instrument Sans",sans-serif;cursor:pointer}
+#pv .go button:hover{background:var(--rose,#ffe4f1)}
 #pv .pp{margin-top:16px;font-size:15px}
 </style>
 <dialog id="pv" aria-labelledby="pvt">
@@ -647,16 +649,17 @@ requestAnimationFrame(tick);
       <li><b>Cookies</b>One, to keep you signed in. No ads and no tracking.</li>
     </ul>
     <p class="pp"><a href="/privacy" target="_blank" rel="noopener">Read the full privacy page</a></p>
-    <div class="go"><a class="ok" id="pvgo" autofocus href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Continue to the dashboard</a><button id="pvno">Not now</button></div>
+    <p class="ask">Is that OK with you?</p>
+    <div class="go"><a class="ok" id="pvgo" autofocus href="https://sliceapp.dev/dashboard" target="_blank" rel="noopener">Yes, I agree</a><button id="pvno">No</button></div>
   </div>
 </dialog>
 <script>
-{ // the privacy note shows before the first trip to the dashboard, then stays out of the way
-  const d=document.getElementById('pv'),go=document.getElementById('pvgo'),K='slice-privacy-seen';
-  let seen=false;try{seen=localStorage.getItem(K)==='1'}catch{}
+{ // the dashboard opens only after a yes; a no closes the note and stays on this page, and the next click asks again
+  const d=document.getElementById('pv'),go=document.getElementById('pvgo'),K='slice-privacy-agreed';
+  let agreed=false;try{agreed=localStorage.getItem(K)==='1'}catch{}
   document.querySelectorAll('a[href="https://sliceapp.dev/dashboard"]').forEach(a=>{if(a===go)return;
-    a.addEventListener('click',e=>{if(seen||!d.showModal)return;e.preventDefault();d.showModal()})});
-  go.addEventListener('click',()=>{seen=true;try{localStorage.setItem(K,'1')}catch{}d.close()});
+    a.addEventListener('click',e=>{if(agreed||!d.showModal)return;e.preventDefault();d.showModal()})});
+  go.addEventListener('click',()=>{agreed=true;try{localStorage.setItem(K,'1')}catch{}d.close()});
   document.getElementById('pvno').addEventListener('click',()=>d.close());
   d.addEventListener('click',e=>{if(e.target===d)d.close()});
 }
