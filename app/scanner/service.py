@@ -446,15 +446,23 @@ async def _claim_latch(redis, key: str) -> bool:
 # --- The daily background task ----------------------------------------------
 
 
-async def run_account_daily(db, redis, account_id, *, now: datetime | None = None) -> None:
+async def run_account_daily(
+    db, redis, account_id, *, now: datetime | None = None, force: bool = False
+) -> None:
     """One account's daily work: day-latch, then scan + cost. Never raises, never blocks others.
 
     Builds the session once (own or assumed) and reuses it for both the scan and the cost
     pull. An assume failure records the error for this account and returns; the caller's loop
     moves on to the next account.
+
+    ``force`` is for the run a fresh connect starts: the day latch is still set, so the
+    hourly loop does not repeat the work today, but a latch that was already claimed does
+    not stop this run. The cost pull keeps its own day latch either way, so there is still
+    at most one Cost Explorer call per account per day.
     """
     day = _today(now)
-    if not await _claim_latch(redis, _DAILY_LATCH.format(account=_latch_id(account_id), day=day)):
+    claimed = await _claim_latch(redis, _DAILY_LATCH.format(account=_latch_id(account_id), day=day))
+    if not claimed and not force:
         return
 
     target = await resolve_target(db, account_id)

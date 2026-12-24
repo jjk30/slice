@@ -160,7 +160,10 @@ async def connect(request: Request):
     if account is None:
         return _error(401, "Missing slice key. Send it as 'Authorization: Bearer slk_...'.")
     if service.is_operator(account.id):
-        return await _operator_switch(request, account.id, service.OPERATOR_STATUS_OWN)
+        switched = await _operator_switch(request, account.id, service.OPERATOR_STATUS_OWN)
+        if not isinstance(switched, JSONResponse):
+            _start_connect_run(request, account.id)
+        return switched
 
     try:
         body = await request.json()
@@ -178,7 +181,37 @@ async def connect(request: Request):
     ok, message = await service.verify_connection(db, account.id, role_arn)
     if not ok:
         return _error(400, f"Could not assume the role: {message}", status="error")
+    _start_connect_run(request, account.id)
     return {"status": "connected", "role_arn": role_arn, "aws_account_id": message}
+
+
+def _start_connect_run(request: Request, account_id) -> None:
+    """After a successful connect, do the account's daily work now, detached.
+
+    Without this a connect made after today's day latch was claimed (AWS was off at that
+    moment) would show no findings and no bill until the next UTC day. The run is forced
+    past the day latch only; the cost pull keeps its own. Nothing here can raise into the
+    request. It starts nothing when the scanner is switched off (``SCANNER_ENABLED``) or
+    there is no Redis: with no Redis the latches cannot be kept and the daily work does
+    not run either.
+    """
+    db = _get_db(request)
+    redis = getattr(request.app.state, "redis", None)
+    if not config.SCANNER_ENABLED or redis is None:
+        return
+
+    async def _go() -> None:
+        try:
+            await service.run_account_daily(db, redis, account_id, force=True)
+        except Exception as exc:  # noqa: BLE001  # a detached run never surfaces an error.
+            logger.warning(json.dumps({"event": "scanner_connect_run_error", "error": str(exc)}))
+
+    try:
+        task = asyncio.create_task(_go())
+        _pending.add(task)
+        task.add_done_callback(_pending.discard)
+    except Exception as exc:  # noqa: BLE001  # the connect itself already succeeded.
+        logger.warning(json.dumps({"event": "scanner_connect_run_error", "error": str(exc)}))
 
 
 @router.delete("/connect")

@@ -470,6 +470,24 @@ def test_aws_changes_refetch_in_place():
 
 
 
+def test_app_retries_the_aws_refetch_while_waiting_and_stops_on_logout():
+    """While the bill tile says "No data yet" refreshAws runs again on a timer, a bounded
+    number of times, and sign-out and unmount clear that timer."""
+    app = APP.read_text(encoding="utf-8")
+    assert "const AWS_RETRY_MS = 15000" in app and "const AWS_RETRY_MAX = 8" in app
+    refresh = app[app.index("async function refreshAws"):app.index("// Phase 25: the cap was saved")]
+    # A call that is not the timer's own (an aws-changed event) starts the count again.
+    assert "if (retry !== true) awsRetries = 0" in refresh
+    assert "!awsWaiting.value || awsRetries >= AWS_RETRY_MAX) return" in refresh
+    assert "awsRetryTimer = setTimeout(" in refresh and "}, AWS_RETRY_MS)" in refresh
+    assert "refreshAws(true)" in refresh
+    assert "if (awsRetryTimer) clearTimeout(awsRetryTimer)" in app
+    logout = app[app.index("async function onLogout"):app.index("const RECENT_LIMIT")]
+    assert "stopAwsRetry()" in logout
+    unmount = app[app.index("onBeforeUnmount("):app.index("// ---- derived display values")]
+    assert "stopAwsRetry()" in unmount
+
+
 # --- Phase 30: the dashboard and settings paths ---------------------------------------
 
 

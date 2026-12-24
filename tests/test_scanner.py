@@ -1886,3 +1886,168 @@ async def test_everyone_else_keeps_todays_connect_rules(client, monkeypatch, set
     db.connect(5, "arn:aws:iam::555555555555:role/slice-scanner/r")
     assert (await client.delete("/scanner/connect")).json() == {"status": "disconnected"}
     assert db.connections[5]["status"] == "pending"
+
+
+# --- A connect pulls right away (the forced daily run) --------------------------
+
+
+FORCED_NOW = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+FORCED_ROLE = "arn:aws:iam::222222222222:role/slice-scanner/good"
+
+
+def _daily_spies(monkeypatch):
+    """Stand-ins for the session, the scan graph and Cost Explorer; returns what each saw."""
+    scanned, cost_pulls = [], []
+    monkeypatch.setattr(service, "make_session", lambda role_arn=None, external_id=None: ("session", role_arn))
+
+    async def graph_spy(session):
+        scanned.append(session)
+        return []
+
+    def cost_spy(session, now=None):
+        cost_pulls.append(session)
+        return cost.CostReport()
+
+    monkeypatch.setattr(service, "run_scan_graph", graph_spy)
+    monkeypatch.setattr(service, "fetch_costs", cost_spy)
+    return scanned, cost_pulls
+
+
+def _spy_on_connect_runs(monkeypatch):
+    """Replace the daily run with a recorder and give the gateway a Redis and a live scanner."""
+    import fakeredis.aioredis
+
+    calls = []
+
+    async def spy(db, redis, account_id, *, now=None, force=False):
+        calls.append((account_id, force))
+
+    monkeypatch.setattr(service, "run_account_daily", spy)
+    monkeypatch.setattr(config, "SCANNER_ENABLED", True)
+    app.state.redis = fakeredis.aioredis.FakeRedis()  # restored by conftest's isolate_redis
+    return calls
+
+
+async def _drain_connect_runs():
+    import asyncio
+
+    await asyncio.gather(*list(routes._pending))
+
+
+async def test_forced_daily_run_goes_ahead_when_the_day_latch_is_claimed(monkeypatch):
+    import fakeredis.aioredis
+
+    redis = fakeredis.aioredis.FakeRedis()
+    scanned, cost_pulls = _daily_spies(monkeypatch)
+    db = FakeScannerDB()
+
+    # The hourly loop reaches account 2 before it has connected: the day is spent, nothing ran.
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW)
+    assert scanned == [] and cost_pulls == []
+
+    db.connect(2, FORCED_ROLE, external_id="e2")
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW, force=True)
+    assert scanned == [("session", FORCED_ROLE)]
+    assert cost_pulls == [("session", FORCED_ROLE)]
+
+
+async def test_forced_daily_run_does_not_fetch_costs_twice_in_a_day(monkeypatch):
+    import fakeredis.aioredis
+
+    redis = fakeredis.aioredis.FakeRedis()
+    scanned, cost_pulls = _daily_spies(monkeypatch)
+    db = FakeScannerDB()
+    db.connect(2, FORCED_ROLE, external_id="e2")
+
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW, force=True)
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW, force=True)
+
+    # Both forced runs scanned; the cost latch let Cost Explorer be called only once.
+    assert len(scanned) == 2
+    assert cost_pulls == [("session", FORCED_ROLE)]
+
+
+async def test_unforced_daily_run_still_stops_at_a_claimed_day_latch(monkeypatch):
+    import fakeredis.aioredis
+
+    redis = fakeredis.aioredis.FakeRedis()
+    scanned, cost_pulls = _daily_spies(monkeypatch)
+    db = FakeScannerDB()
+    db.connect(2, FORCED_ROLE, external_id="e2")
+
+    # A forced run sets the day latch too, so the hourly loop does not repeat it today.
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW, force=True)
+    await service.run_account_daily(db, redis, 2, now=FORCED_NOW)
+    assert len(scanned) == 1 and len(cost_pulls) == 1
+
+
+async def test_connect_post_operator_starts_one_forced_run(client, monkeypatch, set_db):
+    _operator(monkeypatch)
+    monkeypatch.setattr(routes, "read_account", _as_account(Account(id=1, login="operator")))
+    set_db(FakeScannerDB())
+    calls = _spy_on_connect_runs(monkeypatch)
+
+    r = await client.post("/scanner/connect")
+    await _drain_connect_runs()
+
+    assert r.status_code == 200
+    assert r.json() == {"status": "connected", "role_arn": None, "aws_account_id": config.SLICE_AWS_ACCOUNT_ID}
+    assert calls == [(1, True)]
+
+
+async def test_connect_post_good_role_starts_one_forced_run_and_a_bad_role_none(client, monkeypatch, set_db):
+    monkeypatch.setattr(routes, "read_account", _as_account(Account(id=5, login="u")))
+    set_db(FakeScannerDB())
+    calls = _spy_on_connect_runs(monkeypatch)
+    role = {"role_arn": "arn:aws:iam::444444444444:role/slice-scanner/r"}
+
+    monkeypatch.setattr(service, "test_role", lambda role, ext: (False, "AccessDenied: no trust"))
+    r = await client.post("/scanner/connect", json=role)
+    await _drain_connect_runs()
+    assert r.status_code == 400 and calls == []
+    # A body that never reaches the role check starts nothing either.
+    assert (await client.post("/scanner/connect", json={"role_arn": "not-an-arn"})).status_code == 400
+    await _drain_connect_runs()
+    assert calls == []
+
+    monkeypatch.setattr(service, "test_role", lambda role, ext: (True, "444444444444"))
+    r = await client.post("/scanner/connect", json=role)
+    await _drain_connect_runs()
+    assert r.status_code == 200
+    assert r.json() == {"status": "connected", "role_arn": role["role_arn"], "aws_account_id": "444444444444"}
+    assert calls == [(5, True)]
+
+
+async def test_connect_delete_starts_no_run(client, monkeypatch, set_db):
+    _operator(monkeypatch)
+    db = set_db(FakeScannerDB())
+    calls = _spy_on_connect_runs(monkeypatch)
+
+    monkeypatch.setattr(routes, "read_account", _as_account(Account(id=5, login="u")))
+    db.connect(5, "arn:aws:iam::555555555555:role/slice-scanner/r")
+    assert (await client.delete("/scanner/connect")).json() == {"status": "disconnected"}
+
+    monkeypatch.setattr(routes, "read_account", _as_account(Account(id=1, login="operator")))
+    assert (await client.delete("/scanner/connect")).json() == {"status": "disconnected"}
+
+    await _drain_connect_runs()
+    assert calls == []
+
+
+async def test_connect_starts_no_run_without_redis_or_with_the_scanner_off(client, monkeypatch, set_db):
+    """The guard that keeps a connect from scanning where the daily work could not run."""
+    monkeypatch.setattr(routes, "read_account", _as_account(Account(id=5, login="u")))
+    set_db(FakeScannerDB())
+    monkeypatch.setattr(service, "test_role", lambda role, ext: (True, "444444444444"))
+    calls = _spy_on_connect_runs(monkeypatch)
+    role = {"role_arn": "arn:aws:iam::444444444444:role/slice-scanner/r"}
+
+    monkeypatch.setattr(config, "SCANNER_ENABLED", False)
+    assert (await client.post("/scanner/connect", json=role)).status_code == 200
+
+    monkeypatch.setattr(config, "SCANNER_ENABLED", True)
+    app.state.redis = None
+    assert (await client.post("/scanner/connect", json=role)).status_code == 200
+
+    await _drain_connect_runs()
+    assert calls == []

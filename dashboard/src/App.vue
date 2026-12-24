@@ -137,7 +137,22 @@ async function onSettingsDone() {
 // depend on it (the bill tile, the connection status that gates the findings panel, and
 // the findings) so the dashboard is right the moment the user returns, no reload. A
 // failed refetch keeps what was shown; the next live refresh retries.
-async function refreshAws() {
+//
+// While the bill tile says "No data yet" (AWS is on and the first pull is still running)
+// it runs again every AWS_RETRY_MS, at most AWS_RETRY_MAX times, and stops as soon as
+// awsWaiting is false. An aws-changed event starts the count again; the timer's own calls
+// pass `true` so they do not.
+const AWS_RETRY_MS = 15000
+const AWS_RETRY_MAX = 8
+let awsRetryTimer = null
+let awsRetries = 0
+function stopAwsRetry() {
+  if (awsRetryTimer) clearTimeout(awsRetryTimer)
+  awsRetryTimer = null
+}
+async function refreshAws(retry) {
+  stopAwsRetry()
+  if (retry !== true) awsRetries = 0
   try {
     const [a, conn, f] = await Promise.all([getAwsCost(), getScannerConnect(), getFindings()])
     awsCost.value = a
@@ -146,6 +161,14 @@ async function refreshAws() {
   } catch (e) {
     if (e instanceof AuthError) session.value = null
   }
+  stopAwsRetry()
+  if (!session.value || !awsWaiting.value || awsRetries >= AWS_RETRY_MAX) return
+  awsRetryTimer = setTimeout(() => {
+    awsRetryTimer = null
+    if (!awsWaiting.value) return
+    awsRetries += 1
+    refreshAws(true)
+  }, AWS_RETRY_MS)
 }
 
 // Phase 25: the cap was saved on the Settings screen. Patch the Account budget payload
@@ -195,6 +218,7 @@ async function onLogout() {
   logoutFailed.value = false
   signingOut.value = true
   stopLive()
+  stopAwsRetry()
   const reached = await logout()
   if (reached) {
     await wait(Math.max(0, SIGNOUT_MIN_MS - (Date.now() - shownAt)))
@@ -419,6 +443,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('popstate', onPopState)
   if (refreshTimer) clearTimeout(refreshTimer)
   refreshTimer = null
+  stopAwsRetry()
 })
 
 // ---- derived display values -----------------------------------------------
