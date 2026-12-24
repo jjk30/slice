@@ -309,7 +309,7 @@ async def test_client_requesting_slice_model_gets_400(client, monkeypatch):
 
 def test_other_judge_models_are_still_haiku():
     # The local one-word judge must never leak into these real-generation callers.
-    assert config.AGENT_CHECK_MODEL == EASY_MODEL
+    assert config.AGENT_CHECK_MODEL == "claude-haiku-5-5"
     assert config.EVAL_JUDGE_MODEL == EASY_MODEL
     assert config.GUARDRAILS_MODEL == EASY_MODEL
     assert config.EMAIL_ASSISTANT_MODEL == EASY_MODEL

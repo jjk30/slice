@@ -166,9 +166,15 @@ AGENT_MAX_ATTEMPTS = int(os.getenv("AGENT_MAX_ATTEMPTS", "3"))
 # made and the best answer already in hand is served. The ceiling is never crossed.
 AGENT_COST_CEILING_USD = Decimal(os.getenv("AGENT_COST_CEILING_USD", "0.25"))
 
-# The model the checker uses to judge pass/fail on an answer. Defaults to the same
-# small judge model the router uses. Its cost counts toward the ceiling.
-AGENT_CHECK_MODEL = os.getenv("AGENT_CHECK_MODEL", JUDGE_MODEL)
+# The model the checker uses to judge pass/fail on an answer. Defaults to Claude
+# Haiku 5.5, its own default and not the router's judge model: the check runs on every
+# answered request, so on tiny calls a pricier check costs more than the answer it
+# grades. Its cost counts toward the ceiling.
+AGENT_CHECK_MODEL = os.getenv("AGENT_CHECK_MODEL", "claude-haiku-5-5")
+# Check models that think by default. Thinking tokens count toward max_tokens and the
+# check allows only a few, so the checker turns thinking off for these or the one word
+# may never arrive. Match is by prefix, so a dated snapshot still matches.
+CHECK_THINKING_OFF_PREFIXES = ["claude-haiku-5"]
 
 # Output-token count assumed for the cost estimate when a request omits max_tokens.
 AGENT_DEFAULT_MAX_TOKENS = int(os.getenv("AGENT_DEFAULT_MAX_TOKENS", "1024"))

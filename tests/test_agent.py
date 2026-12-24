@@ -710,3 +710,48 @@ async def test_loop_escalation_normalizes_each_rung_against_its_own_model(
     second = json.loads(respx.calls[1].request.content)
     assert second["model"] == STRONG
     assert second["thinking"] == {"type": "adaptive"}
+
+
+# --- The check runs on Claude Haiku 5.5, thinking off ----------------------------
+
+HAIKU_5_5 = "claude-haiku-5-5"  # $0.10 / $0.50
+
+
+def test_default_check_model_is_haiku_5_5():
+    assert config.AGENT_CHECK_MODEL == HAIKU_5_5
+    assert config.CHECK_THINKING_OFF_PREFIXES == ["claude-haiku-5"]
+
+
+@pytest.mark.parametrize("model", [HAIKU_5_5, "claude-haiku-5-5-20260101"])
+def test_check_payload_turns_thinking_off_for_haiku_5_5(monkeypatch, model):
+    # Haiku 5.5 thinks by default and thinking tokens count toward max_tokens, so with
+    # five tokens to spend the check must say so or the word may never arrive.
+    monkeypatch.setattr(config, "AGENT_CHECK_MODEL", model)
+    payload = agent_checker._check_payload("what is 2 + 2?", "4")
+    assert payload["model"] == model
+    assert payload["thinking"] == {"type": "disabled"}
+    assert payload["max_tokens"] == agent_checker.CHECK_MAX_TOKENS
+    assert payload["system"] == agent_checker.CHECK_SYSTEM
+    assert set(payload) == {"model", "max_tokens", "system", "messages", "thinking"}
+
+
+@pytest.mark.parametrize("model", [CHECK, "gpt-5.2-mini"])
+def test_check_payload_has_no_thinking_key_for_other_check_models(monkeypatch, model):
+    monkeypatch.setattr(config, "AGENT_CHECK_MODEL", model)
+    payload = agent_checker._check_payload("what is 2 + 2?", "4")
+    assert payload["model"] == model
+    assert set(payload) == {"model", "max_tokens", "system", "messages"}
+
+
+async def test_check_on_haiku_5_5_is_priced_at_its_own_rate(monkeypatch):
+    # 100 in at $0.10/M plus 4 out at $0.50/M.
+    assert pricing.cost_usd(HAIKU_5_5, 100, 4) == Decimal("0.000012")
+    providers = FakeProviders({HAIKU_5_5: _result(_msg("pass", in_tok=100, out_tok=4, model=HAIKU_5_5))})
+    monkeypatch.setattr(agent_checker, "select_adapter", providers.select)
+    monkeypatch.setattr(config, "AGENT_CHECK_MODEL", HAIKU_5_5)
+
+    answer = _result(_msg("GOODANSWER"))
+    outcome = await agent_checker.check(answer, "do a thing", {}, None)
+
+    assert outcome == CheckOutcome(True, Decimal("0.000012"))
+    assert providers.calls == [HAIKU_5_5]

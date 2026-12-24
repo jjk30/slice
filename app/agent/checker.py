@@ -5,7 +5,7 @@ Two layers, cheapest first:
 1. **Heuristics**, no model call. A provider error (status >= 400), empty content,
    or a truncated answer (``stop_reason`` of ``max_tokens`` or equivalent) is a
    fail: the loop escalates without spending anything on a check.
-2. **One small LLM call** to ``AGENT_CHECK_MODEL`` (the judge model by default),
+2. **One small LLM call** to ``AGENT_CHECK_MODEL`` (Claude Haiku 5.5 by default),
    with a tiny ``max_tokens``, asking for a single word: pass or fail. Its cost
    counts toward the request's ceiling.
 
@@ -117,12 +117,16 @@ def _check_payload(prompt_text: str, answer_text: str) -> dict:
         f"Answer:\n{answer_text[:cap]}\n\n"
         "Does the answer address the request? pass or fail."
     )
-    return {
+    payload = {
         "model": config.AGENT_CHECK_MODEL,
         "max_tokens": CHECK_MAX_TOKENS,
         "system": CHECK_SYSTEM,
         "messages": [{"role": "user", "content": user}],
     }
+    # A model that thinks by default would spend the tiny max_tokens on thinking.
+    if config.AGENT_CHECK_MODEL.startswith(tuple(config.CHECK_THINKING_OFF_PREFIXES)):
+        payload["thinking"] = {"type": "disabled"}
+    return payload
 
 
 async def _llm_check(prompt_text: str, answer_text: str, headers, client) -> CheckOutcome:
