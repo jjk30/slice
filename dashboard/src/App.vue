@@ -459,12 +459,18 @@ function usd(raw) {
   return dollars(Number(raw))
 }
 const awsConnected = computed(() => usd(awsCost.value?.month_to_date) !== null)
+// AWS is switched on but the daily pull has not brought a bill back yet.
+const awsWaiting = computed(
+  () => Boolean(awsCost.value) && !awsConnected.value && awsConn.value?.status === 'connected',
+)
 const awsBill = computed(() => {
+  if (awsWaiting.value) return 'No data yet'
   if (awsCost.value) return awsConnected.value ? usd(awsCost.value.month_to_date) : 'Not connected'
   return failed.value ? '-' : null
 })
 const awsBillSub = computed(() => {
   if (!awsCost.value) return ''
+  if (awsWaiting.value) return 'slice checks your AWS bill once a day.'
   if (!awsConnected.value) return '' // the tile shows a link to Settings instead
   const y = usd(awsCost.value.yesterday)
   return y === null ? '' : `${y} yesterday`
@@ -532,7 +538,7 @@ const firstRequest = computed(() => quietMonth.value && recentChecked.value && r
         <KpiTile label="Answers that passed" :value="passRate" :sub="passRateSub" :failed="failed" />
         <GuardrailsTile :guardrails="guardrails" :failed="failed" />
         <KpiTile label="bill" :icon="awsMark" icon-alt="AWS" :value="awsBill" :words="Boolean(awsCost) && !awsConnected" :sub="awsBillSub" :failed="failed">
-          <template v-if="awsCost && !awsConnected" #default><button class="link" type="button" @click="openSettings">Connect it in Settings</button></template>
+          <template v-if="awsCost && !awsConnected && !awsWaiting" #default><button class="link" type="button" @click="openSettings">Connect it in Settings</button></template>
         </KpiTile>
       </dl>
       <div v-if="!firstRequest" class="wrap" :class="{ quiet: quietMonth }">

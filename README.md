@@ -445,7 +445,7 @@ Run the suite with pytest:
 python -m pytest -q
 ```
 
-The suite collects 1060 tests. CI is defined in [.github/workflows/ci.yml](.github/workflows/ci.yml): on every push and pull request it spins up PostgreSQL 16 and Redis 7 as services, installs the requirements, applies the schema and migrations through the app's own startup path, and runs the full suite. On a push to main, after the tests pass, a second job builds the arm64 image and pushes it to ECR through GitHub OIDC, with no stored AWS keys. CI does not deploy. The box pulls the image by hand.
+The suite collects 1061 tests. CI is defined in [.github/workflows/ci.yml](.github/workflows/ci.yml): on every push and pull request it spins up PostgreSQL 16 and Redis 7 as services, installs the requirements, applies the schema and migrations through the app's own startup path, and runs the full suite. On a push to main, after the tests pass, a second job builds the arm64 image and pushes it to ECR through GitHub OIDC, with no stored AWS keys. CI does not deploy. The box pulls the image by hand.
 
 ## Live
 

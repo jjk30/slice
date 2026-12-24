@@ -365,6 +365,20 @@ def test_aws_bill_tile_points_at_settings():
     assert re.search(r'<dd class="[^"]*words[^"]*"[^>]*>Not connected</dd>', html)
 
 
+def test_aws_bill_tile_says_no_data_yet_while_the_daily_pull_is_pending():
+    """AWS switched on with no bill yet is not "Not connected": the tile says to wait."""
+    waiting = "slice checks your AWS bill once a day."
+    app = APP.read_text(encoding="utf-8")
+    assert "'No data yet'" in app
+    assert waiting in app
+    assert "awsConn.value?.status" in app
+    html, = _render([
+        {"component": "KpiTile.vue", "props": {"label": "bill", "value": "No data yet", "words": True, "sub": waiting}},
+    ])
+    assert re.search(r'<dd class="[^"]*words[^"]*"[^>]*>No data yet</dd>', html)
+    assert waiting in html
+
+
 def test_aws_bill_tile_carries_the_mark_and_the_others_do_not():
     """The AWS mark stands before the label "bill"; a plain tile renders no image."""
     app = APP.read_text(encoding="utf-8")
