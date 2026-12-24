@@ -16,17 +16,25 @@ def _price(input_: str, output: str) -> Price:
 # A model missing from this table is priced as unknown: its tokens are still
 # saved, cost_usd stays null.
 PRICES: dict[str, Price] = {
+    "claude-fable-5-2": _price("8.00", "40.00"),
+    "claude-fable-5-1": _price("10.00", "50.00"),
     "claude-fable-5": _price("10.00", "50.00"),
     "claude-mythos-5": _price("10.00", "50.00"),
+    "claude-opus-5-6": _price("4.00", "20.00"),
+    "claude-opus-5-5": _price("4.00", "20.00"),
     "claude-opus-5": _price("5.00", "25.00"),
     "claude-opus-4-8": _price("5.00", "25.00"),
     "claude-opus-4-7": _price("5.00", "25.00"),
     "claude-opus-4-6": _price("5.00", "25.00"),
-    # Sonnet 5 carries a $2.00/$10.00 introductory rate through 2026-08-31.
-    # We bill the standard rate so the table stays date-independent.
-    "claude-sonnet-5": _price("3.00", "15.00"),
+    "claude-opus-4-5": _price("5.00", "25.00"),
+    "claude-sonnet-5-6": _price("2.00", "10.00"),
+    "claude-sonnet-5-5": _price("2.00", "10.00"),
+    # Sonnet 5 launched at a $2.00/$10.00 introductory rate. That rate is now
+    # its standard price, so the table carries it as is.
+    "claude-sonnet-5": _price("2.00", "10.00"),
     "claude-sonnet-4-6": _price("3.00", "15.00"),
     "claude-sonnet-4-5": _price("3.00", "15.00"),
+    "claude-haiku-5-5": _price("0.10", "0.50"),
     "claude-haiku-4-5": _price("1.00", "5.00"),
     "claude-haiku-4-5-20251001": _price("1.00", "5.00"),
     # --- Other providers, priced by the model name the client sends. ---
@@ -51,6 +59,12 @@ PRICES: dict[str, Price] = {
     # absent: their tokens are logged and cost_usd stays null.
     # NIM has free credits and no public list price; this nominal rate keeps the cost estimate finite so the rung is not blocked, and reflects a near-free worker.
     "nvidia/nemotron-3-super-120b-a12b": _price("0.05", "0.20"),
+}
+
+# Models that cost more once the prompt passes a size threshold: the threshold in
+# input tokens, then the price for a call over it.
+LONG_PROMPT_PRICES: dict[str, tuple[int, Price]] = {
+    "claude-haiku-5-5": (100_000, _price("0.50", "2.50")),
 }
 
 PER_MILLION = Decimal(1_000_000)
@@ -96,6 +110,13 @@ def cost_usd(
         return None
     if input_tokens is None and output_tokens is None:
         return None
+
+    # input_tokens is the only prompt size slice has here.
+    long_prompt = LONG_PROMPT_PRICES.get(model) or LONG_PROMPT_PRICES.get(
+        _DATE_SUFFIX.sub("", model)
+    )
+    if long_prompt is not None and (input_tokens or 0) > long_prompt[0]:
+        price = long_prompt[1]
 
     total = (price.input * (input_tokens or 0) + price.output * (output_tokens or 0)) / PER_MILLION
     return total.quantize(RESOLUTION, rounding=ROUND_HALF_UP)

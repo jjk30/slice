@@ -11,7 +11,7 @@ import pytest
 
 from app.pricing import cost_usd, price_for
 
-# Sonnet lists at $3/M in, $15/M out: 1000 + 1000 tokens = $0.018.
+# Sonnet 4.5 lists at $3/M in, $15/M out: 1000 + 1000 tokens = $0.018.
 SONNET_COST = Decimal("0.018000")
 
 
@@ -38,12 +38,39 @@ def test_unknown_model_prices_to_none(model):
 
 def test_existing_entries_unchanged():
     # Spot-check that adding the entry and the fallback did not move known prices.
-    assert cost_usd("claude-sonnet-5", 1000, 1000) == SONNET_COST
+    # Sonnet 5 lists at $2/M in, $10/M out: 1000 + 1000 tokens = $0.012.
+    assert cost_usd("claude-sonnet-5", 1000, 1000) == Decimal("0.012000")
+    assert cost_usd("claude-sonnet-4-5", 1000, 1000) == SONNET_COST
     assert cost_usd("claude-opus-4-8", 1000, 1000) == Decimal("0.030000")
     # An explicit dated entry still matches exactly (and its undated family agrees).
     assert cost_usd("claude-haiku-4-5-20251001", 1000, 1000) == cost_usd(
         "claude-haiku-4-5", 1000, 1000
     )
+
+
+@pytest.mark.parametrize(
+    "model, expected",
+    [
+        ("claude-opus-5-6", "0.024000"),  # $4 / $20
+        ("claude-sonnet-5-6", "0.012000"),  # $2 / $10
+        ("claude-fable-5-2", "0.048000"),  # $8 / $40
+        ("claude-haiku-5-5", "0.000600"),  # $0.10 / $0.50
+    ],
+)
+def test_current_models_are_priced(model, expected):
+    assert cost_usd(model, 1000, 1000) == Decimal(expected)
+
+
+@pytest.mark.parametrize("model", ["claude-haiku-5-5", "claude-haiku-5-5-20260101"])
+def test_haiku_5_5_at_the_long_prompt_line_bills_the_normal_price(model):
+    # Exactly 100,000 input tokens is not over the line: $0.10 / $0.50.
+    assert cost_usd(model, 100_000, 1000) == Decimal("0.010500")
+
+
+@pytest.mark.parametrize("model", ["claude-haiku-5-5", "claude-haiku-5-5-20260101"])
+def test_haiku_5_5_over_the_long_prompt_line_bills_the_long_prompt_price(model):
+    # Over 100,000 input tokens the whole call bills at $0.50 / $2.50.
+    assert cost_usd(model, 200_000, 1000) == Decimal("0.102500")
 
 
 def test_known_model_with_no_usage_is_none():

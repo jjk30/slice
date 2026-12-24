@@ -148,7 +148,7 @@ async def test_native_spend_blocks_openai(client, gate_redis, monkeypatch):
     respx.post(MESSAGES_URL).mock(return_value=httpx.Response(200, json=ANTHROPIC_RESPONSE))
     openai_route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, json=UPSTREAM))
 
-    # Spend on the native endpoint (~$0.0105), well over the tiny cap.
+    # Spend on the native endpoint (~$0.007), well over the tiny cap.
     native = await client.post("/v1/messages", json=ANTHROPIC_REQUEST)
     assert native.status_code == 200
 

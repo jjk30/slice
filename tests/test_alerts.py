@@ -1060,8 +1060,8 @@ async def test_gateway_warn_reaches_resend_end_to_end(
     client, alerts_on, fake_redis, monkeypatch, no_whatsapp_config
 ):
     """Real engine, real Resend channel (mocked transport), real gateway path: one email."""
-    monkeypatch.setattr(config, "BUDGET_MONTHLY_USD", Decimal("0.01"))
-    monkeypatch.setattr(config, "BUDGET_WARN_RATIO", 0.8)  # first ~$0.0105 request crosses
+    monkeypatch.setattr(config, "BUDGET_MONTHLY_USD", Decimal("0.008"))
+    monkeypatch.setattr(config, "BUDGET_WARN_RATIO", 0.8)  # first ~$0.007 request crosses
     monkeypatch.setattr(config, "RESEND_API_KEY", "re_test")
     monkeypatch.setattr(config, "ALERT_EMAIL_TO", "ops@example.com")
     db = FakeAlertDB()

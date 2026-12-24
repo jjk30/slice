@@ -178,7 +178,7 @@ def test_month_start_is_first_instant_of_utc_month():
 
 def test_summary_math_against_seeded_rows():
     rows = [
-        # Served as asked: 1000 in + 500 out on sonnet = 0.0105.
+        # Served as asked: 1000 in + 500 out on sonnet = 0.007.
         _row(model=SONNET),
         # Routed down opus -> haiku: 1000 in + 500 out on haiku = 0.0035.
         _row(model=HAIKU, routed_from=OPUS),
@@ -194,7 +194,7 @@ def test_summary_math_against_seeded_rows():
     assert summary["requests"] == 5
     assert summary["cache_hits"] == 1
     assert summary["routed_down"] == 1
-    assert summary["spend_usd"] == pytest.approx(0.0105 + 0.0035)
+    assert summary["spend_usd"] == pytest.approx(0.007 + 0.0035)
     # Only the routed row saves anything: opus would have charged 1000*5 + 500*25 per M.
     assert summary["savings_usd"] == pytest.approx(0.0175 - 0.0035)
     assert summary["input_tokens"] == 4000
@@ -270,19 +270,19 @@ def test_savings_negative_when_routed_to_a_pricier_model():
 
 def test_token_estimate_uses_blended_rate_from_seeded_rows():
     rows = [
-        _row(team="t", model=SONNET, input_tokens=1000, output_tokens=500),  # 0.0105 / 1500
+        _row(team="t", model=SONNET, input_tokens=1000, output_tokens=500),  # 0.007 / 1500
         _row(team="t", model=HAIKU, input_tokens=2000, output_tokens=1000),  # 0.0070 / 3000
     ]
     teams, _ = stats.per_team(rows)
     bucket = teams[0]
     assert bucket["team"] == "t"
-    assert bucket["priced_cost_200"] == Decimal("0.017500")
+    assert bucket["priced_cost_200"] == Decimal("0.014000")
     assert bucket["tokens_200"] == 4500
 
     view = stats.team_view(bucket, Decimal("25"), None)
-    rate = Decimal("0.017500") / Decimal(4500)
+    rate = Decimal("0.014000") / Decimal(4500)
     assert view["blended_cost_per_token_usd"] == pytest.approx(float(rate))
-    remaining = Decimal("25") - Decimal("0.017500")
+    remaining = Decimal("25") - Decimal("0.014000")
     assert view["remaining_usd"] == pytest.approx(float(remaining))
     assert view["estimated_tokens_remaining"] == int(remaining / rate)
     assert view["gate_spend_usd"] is None
@@ -314,7 +314,7 @@ def test_token_estimate_ignores_unpriced_and_failed_rows():
     ]
     teams, _ = stats.per_team(rows)
     assert teams[0]["tokens_200"] == 1500
-    assert teams[0]["priced_cost_200"] == Decimal("0.010500")
+    assert teams[0]["priced_cost_200"] == Decimal("0.007000")
 
 
 def test_token_estimate_only_cache_hits_is_null():
@@ -348,9 +348,10 @@ def test_per_model_groups_and_sorts_by_spend():
         _row(model=None, status=400, input_tokens=None, output_tokens=None, cost_usd=None),
     ]
     models = stats.per_model(rows)
-    assert [m["model"] for m in models] == [SONNET, HAIKU, None]
-    assert models[0] == {"model": SONNET, "requests": 1, "spend_usd": pytest.approx(0.0105), "unpriced_requests": 0}
-    assert models[1] == {"model": HAIKU, "requests": 2, "spend_usd": pytest.approx(0.007), "unpriced_requests": 0}
+    # Sonnet and the two Haiku rows tie at 0.007, so the request count orders them.
+    assert [m["model"] for m in models] == [HAIKU, SONNET, None]
+    assert models[0] == {"model": HAIKU, "requests": 2, "spend_usd": pytest.approx(0.007), "unpriced_requests": 0}
+    assert models[1] == {"model": SONNET, "requests": 1, "spend_usd": pytest.approx(0.007), "unpriced_requests": 0}
     # A 400 never reached a provider: nothing to price, so not "unpriced" either.
     assert models[2] == {"model": None, "requests": 1, "spend_usd": 0.0, "unpriced_requests": 0}
 
@@ -593,7 +594,7 @@ async def test_summary_endpoint_shape(client, dash_db):
     assert body["requests"] == 3
     assert body["cache_hits"] == 1
     assert body["routed_down"] == 1
-    assert body["spend_usd"] == pytest.approx(0.0105 + 0.0035)
+    assert body["spend_usd"] == pytest.approx(0.007 + 0.0035)
     assert body["savings_usd"] == pytest.approx(0.0175 - 0.0035)
     assert body["eval"] == {"count": 2, "passed": 1, "pass_rate": 0.5}
     assert body["guardrails"]["total"] == 3
@@ -689,9 +690,10 @@ async def test_models_endpoint_shape(client, dash_db):
     assert r.status_code == 200
     body = r.json()
     assert body["month"] == stats.month_label()
+    # Sonnet and the two Haiku rows tie at 0.007, so the request count orders them.
     assert body["models"] == [
-        {"model": SONNET, "requests": 1, "spend_usd": pytest.approx(0.0105), "unpriced_requests": 0},
         {"model": HAIKU, "requests": 2, "spend_usd": pytest.approx(0.007), "unpriced_requests": 0},
+        {"model": SONNET, "requests": 1, "spend_usd": pytest.approx(0.007), "unpriced_requests": 0},
     ]
 
 
@@ -726,7 +728,7 @@ async def test_teams_endpoint_budget_from_account_gate_counter_and_per_label_sha
     # label AND the unattributed rows; the meter follows the gate counter.
     budget = body["budget"]
     assert budget["account"] == "local"
-    assert budget["spend_usd"] == pytest.approx(0.0105 + 0.0035 + 0.0035)
+    assert budget["spend_usd"] == pytest.approx(0.007 + 0.0035 + 0.0035)
     assert budget["gate_spend_usd"] == 0.02
     assert budget["budget_used_usd"] == 0.02
     assert budget["budget_source"] == "redis"
@@ -735,9 +737,9 @@ async def test_teams_endpoint_budget_from_account_gate_counter_and_per_label_sha
     # The per-label breakdown: each label's spend and its share of the account total.
     by_team = {t["team"]: t for t in body["teams"]}
     assert set(by_team) == {"team-a", "team-b"}
-    account_spend = 0.0105 + 0.0035 + 0.0035
-    assert by_team["team-a"]["spend_usd"] == pytest.approx(0.0105)
-    assert by_team["team-a"]["share"] == pytest.approx(0.0105 / account_spend)
+    account_spend = 0.007 + 0.0035 + 0.0035
+    assert by_team["team-a"]["spend_usd"] == pytest.approx(0.007)
+    assert by_team["team-a"]["share"] == pytest.approx(0.007 / account_spend)
     assert by_team["team-b"]["share"] == pytest.approx(0.0035 / account_spend)
 
 
@@ -776,13 +778,13 @@ async def test_teams_endpoint_fails_open_when_redis_is_down(client, dash_db, mon
 
     assert r.status_code == 200
     budget = r.json()["budget"]
-    assert budget["spend_usd"] == pytest.approx(0.0105)  # Postgres
+    assert budget["spend_usd"] == pytest.approx(0.007)  # Postgres
     assert budget["budget_usd"] == 25.0  # config
     assert budget["gate_spend_usd"] is None  # Redis: unknown, shown as such
     # Fail open: the meter falls back to the Postgres spend and says so.
-    assert budget["budget_used_usd"] == pytest.approx(0.0105)
+    assert budget["budget_used_usd"] == pytest.approx(0.007)
     assert budget["budget_source"] == "postgres"
-    assert budget["remaining_usd"] == pytest.approx(25 - 0.0105)
+    assert budget["remaining_usd"] == pytest.approx(25 - 0.007)
     assert budget["estimated_tokens_remaining"] is not None
 
 
@@ -962,7 +964,7 @@ async def test_served_request_publishes_one_event(client, dash_db, fresh_broadca
     assert event["model"] == SONNET
     assert event["routed_from"] is None
     assert event["status"] == 200
-    assert event["cost"] == pytest.approx(0.0105)
+    assert event["cost"] == pytest.approx(0.007)
     assert event["cached"] is False
     # And the Postgres row landed next to it, stamped with the very same instant, so
     # the dashboard can tell a row and its live event apart from a neighbor.
@@ -984,7 +986,7 @@ async def test_cache_hit_publishes_a_cached_event(client, dash_db, fresh_broadca
     assert second.headers.get("x-slice-cache") == "hit"
     assert queue.qsize() == 2
     miss, hit = queue.get_nowait(), queue.get_nowait()
-    assert miss["cached"] is False and miss["cost"] == pytest.approx(0.0105)
+    assert miss["cached"] is False and miss["cost"] == pytest.approx(0.007)
     assert hit["cached"] is True and hit["cost"] == 0.0 and hit["status"] == 200
 
 
@@ -1208,7 +1210,7 @@ async def test_live_client_sees_a_real_request_end_to_end(client, dash_db, fresh
         assert payload["team"] == "team-b"
         assert payload["model"] == SONNET
         assert payload["status"] == 200
-        assert payload["cost"] == pytest.approx(0.0105)
+        assert payload["cost"] == pytest.approx(0.007)
     finally:
         harness.disconnect.set()
         await asyncio.wait_for(task, timeout=2)

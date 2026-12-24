@@ -48,17 +48,25 @@ import httpx
 # --------------------------------------------------------------------------- #
 
 PRICES: dict[str, tuple[str, str]] = {
+    "claude-fable-5-2": ("8.00", "40.00"),
+    "claude-fable-5-1": ("10.00", "50.00"),
     "claude-fable-5": ("10.00", "50.00"),
     "claude-mythos-5": ("10.00", "50.00"),
+    "claude-opus-5-6": ("4.00", "20.00"),
+    "claude-opus-5-5": ("4.00", "20.00"),
     "claude-opus-5": ("5.00", "25.00"),
     "claude-opus-4-8": ("5.00", "25.00"),
     "claude-opus-4-7": ("5.00", "25.00"),
     "claude-opus-4-6": ("5.00", "25.00"),
-    # Sonnet 5 carries a $2.00/$10.00 introductory rate through 2026-08-31.
-    # We bill the standard rate so the table stays date-independent.
-    "claude-sonnet-5": ("3.00", "15.00"),
+    "claude-opus-4-5": ("5.00", "25.00"),
+    "claude-sonnet-5-6": ("2.00", "10.00"),
+    "claude-sonnet-5-5": ("2.00", "10.00"),
+    # Sonnet 5 launched at a $2.00/$10.00 introductory rate. That rate is now
+    # its standard price, so the table carries it as is.
+    "claude-sonnet-5": ("2.00", "10.00"),
     "claude-sonnet-4-6": ("3.00", "15.00"),
     "claude-sonnet-4-5": ("3.00", "15.00"),
+    "claude-haiku-5-5": ("0.10", "0.50"),
     "claude-haiku-4-5": ("1.00", "5.00"),
     "claude-haiku-4-5-20251001": ("1.00", "5.00"),
     # --- Other providers, priced by the model name the client sends. ---

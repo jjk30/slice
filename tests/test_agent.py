@@ -34,7 +34,7 @@ from app.rules import RulesCache, SwitchRule
 # All priced (see app/pricing.py), so their estimates are finite.
 CHEAP = "gemini-2.5-flash-lite"   # $0.10 / $0.40
 MID = "gemini-2.5-flash"          # $0.30 / $2.50
-STRONG = "claude-sonnet-5"        # $3.00 / $15.00
+STRONG = "claude-sonnet-5"        # $2.00 / $10.00
 REQ = "claude-opus-5"             # $5.00 / $25.00, the client's model
 CHECK = "claude-haiku-4-5-20251001"  # $1.00 / $5.00, the check model
 UNPRICED = "meta/llama-3.1-70b-instruct"  # deliberately absent from the price table
@@ -167,8 +167,8 @@ async def test_escalation_from_rung_above_or_straight_to_final(monkeypatch):
 async def test_estimate_is_finite_for_priced_and_none_for_unpriced():
     # 30 chars -> ceil(30/3) = 10 input tokens; max_tokens 1000 output.
     payload = {"messages": [{"role": "user", "content": "a" * 30}], "max_tokens": 1000}
-    est = estimate_cost(STRONG, payload)  # sonnet $3 / $15
-    assert est == (Decimal("3.00") * 10 + Decimal("15.00") * 1000) / Decimal(1_000_000)
+    est = estimate_cost(STRONG, payload)  # sonnet $2 / $10
+    assert est == (Decimal("2.00") * 10 + Decimal("10.00") * 1000) / Decimal(1_000_000)
     # An unknown price is an infinite estimate, never a silent zero.
     assert estimate_cost(UNPRICED, payload) is None
 
@@ -177,7 +177,7 @@ async def test_estimate_uses_default_max_tokens_when_absent(monkeypatch):
     monkeypatch.setattr(config, "AGENT_DEFAULT_MAX_TOKENS", 1024)
     payload = {"messages": [{"role": "user", "content": "abc"}]}  # 3 chars -> 1 token
     est = estimate_cost(STRONG, payload)
-    assert est == (Decimal("3.00") * 1 + Decimal("15.00") * 1024) / Decimal(1_000_000)
+    assert est == (Decimal("2.00") * 1 + Decimal("10.00") * 1024) / Decimal(1_000_000)
 
 
 # --- The loop: pass, escalate, ceiling -------------------------------------

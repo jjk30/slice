@@ -189,8 +189,8 @@ def anthropic_models() -> list[dict]:
 
     Every dated snapshot and older version of a family shares its list price today; if
     one ever differs, the family is shown at its highest (the upper bound, like the rest
-    of the cost estimates). ``model`` is the first table entry for the family, the
-    newest, so the tooltip can name a real model id.
+    of the cost estimates). ``model`` is the table entry that price comes from (the
+    first one at that price), so the tooltip can name a real model id.
     """
     families: dict[str, dict] = {}
     for model, price in pricing.PRICES.items():
@@ -204,7 +204,7 @@ def anthropic_models() -> list[dict]:
                 "family": family, "model": model, "price": price, "blended": blended,
             }
         elif blended > entry["blended"]:
-            entry.update(price=price, blended=blended)
+            entry.update(model=model, price=price, blended=blended)
     return sorted(families.values(), key=lambda e: (e["blended"], e["family"]))
 
 

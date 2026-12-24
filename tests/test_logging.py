@@ -72,8 +72,8 @@ async def test_writer_gets_the_right_fields(client, writer):
     assert saved.stream is False
     assert saved.input_tokens == 1000
     assert saved.output_tokens == 500
-    # 1000 in at $3/M plus 500 out at $15/M.
-    assert saved.cost_usd == Decimal("0.010500")
+    # 1000 in at $2/M plus 500 out at $10/M.
+    assert saved.cost_usd == Decimal("0.007000")
     assert saved.latency_ms >= 0
 
 
@@ -249,7 +249,7 @@ async def test_streaming_request_saves_captured_usage(client, writer):
     assert saved.stream is True
     assert saved.input_tokens == 1000
     assert saved.output_tokens == 500
-    assert saved.cost_usd == Decimal("0.010500")
+    assert saved.cost_usd == Decimal("0.007000")
 
 
 @respx.mock
