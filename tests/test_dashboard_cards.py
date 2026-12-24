@@ -552,3 +552,49 @@ def test_dashboard_is_laid_out_for_phones_both_ways_up():
     foot = note[note.index('<div class="foot">'):note.index("</dialog>")]
     assert "Yes, I agree" in foot and ">No</button>" in foot
 
+
+
+# --- The key under "Latest calls" ------------------------------------------------------
+
+KEY_TEXTS = ("slice picked a cheaper model", "answered", "a repeat, free", "it failed, no charge")
+
+
+def test_latest_calls_carries_a_key_to_its_marks():
+    source = (COMPONENTS / "RecentCalls.vue").read_text(encoding="utf-8")
+    assert '<ul v-if="rows && rows.length" class="key" aria-label="What the marks mean">' in source
+    for line in (
+        "<li><s>asked for</s> <b>used</b> slice picked a cheaper model</li>",
+        '<li><span class="tag ok">OK</span> answered</li>',
+        '<li><span class="tag cached">Cached</span> a repeat, free</li>',
+        '<li><span class="tag bad">error</span> it failed, no charge</li>',
+    ):
+        assert line in source, line
+    # An item never breaks inside: the first .key li rule (the phone one comes later) says so.
+    key_li = re.search(r"\.key li \{([^}]*)\}", source).group(1)
+    assert "white-space: nowrap;" in key_li and "display: inline-flex;" in key_li
+
+    row = {"key": "db:1", "created_at": "2026-12-24T02:17:00Z", "team": None, "model": "claude-haiku-4-5",
+           "routed_from": "claude-sonnet-5", "status": 200, "cost": 0.000092, "cached": False}
+    shown, empty, loading, failed = _render([
+        {"component": "RecentCalls.vue", "props": {"rows": [row], "month": "2026-12"}},
+        {"component": "RecentCalls.vue", "props": {"rows": [], "month": "2026-12"}},
+        {"component": "RecentCalls.vue", "props": {"rows": None, "month": "2026-12"}},
+        {"component": "RecentCalls.vue", "props": {"rows": None, "month": "2026-12", "failed": True}},
+    ])
+
+    # With a row the key sits between the heading and the table, four items in order.
+    assert shown.index("Latest calls") < shown.index('class="key"') < shown.index("<table")
+    key = shown[shown.index('<ul class="key"'):shown.index("</ul>")]
+    assert 'aria-label="What the marks mean"' in key and key.count("<li") == 4
+    assert re.search(r"<s[^>]*>asked for</s>", key) and re.search(r"<b[^>]*>used</b>", key)
+    for tag, word in (("tag ok", "OK"), ("tag cached", "Cached"), ("tag bad", "error")):
+        assert re.search(rf'<span class="{tag}"[^>]*>{word}</span>', key), tag
+    positions = [key.index(text) for text in KEY_TEXTS]
+    assert positions == sorted(positions)
+
+    # No table, no key: an empty list, a load still running, a load that failed.
+    for html in (empty, loading, failed):
+        assert 'class="key"' not in html and "<table" not in html
+        for text in KEY_TEXTS:
+            assert text not in html
+    assert "No requests recorded yet." in empty and "Loading" in loading

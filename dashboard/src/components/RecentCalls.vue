@@ -35,6 +35,12 @@ function result(row) {
 <template>
   <section class="section">
     <div class="section-head"><h2>{{ heading }}</h2></div>
+    <ul v-if="rows && rows.length" class="key" aria-label="What the marks mean">
+      <li><s>asked for</s> <b>used</b> slice picked a cheaper model</li>
+      <li><span class="tag ok">OK</span> answered</li>
+      <li><span class="tag cached">Cached</span> a repeat, free</li>
+      <li><span class="tag bad">error</span> it failed, no charge</li>
+    </ul>
     <p v-if="rows === null && failed" class="empty">-</p>
     <p v-else-if="rows === null" class="loading">Loading…</p>
     <p v-else-if="rows.length === 0" class="empty">No requests recorded yet.</p>
@@ -67,6 +73,33 @@ function result(row) {
 </template>
 
 <style scoped>
+/* The key to the marks in the rows. An item never breaks inside: items wrap as whole
+   pieces, and the row gap keeps two rows of them from touching. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* The marks keep the ink they have in the rows; only the words beside them are soft. */
+.key b,
+.key .tag.ok,
+.key .tag.cached {
+  color: var(--ink);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -102,7 +135,8 @@ td {
   overflow-wrap: anywhere;
 }
 
-.model b {
+.model b,
+.key b {
   font-weight: 600;
 }
 
@@ -136,6 +170,25 @@ s {
 
 @keyframes land {
   from { background: var(--pink); }
+}
+
+/* A narrow phone: one item per line, and a long item may wrap its words. */
+@media (max-width: 560px) {
+  .key {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .key li {
+    white-space: normal;
+    align-items: baseline;
+  }
+
+  /* Only the words beside a mark wrap, never the mark itself. */
+  .key s,
+  .key b {
+    flex: none;
+  }
 }
 
 @media (max-width: 700px) {
