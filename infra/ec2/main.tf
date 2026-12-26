@@ -325,8 +325,8 @@ resource "aws_iam_role_policy" "config_bucket" {
 # ---------------------------------------------------------------------------
 # Nightly Postgres backup bucket. The box runs infra/ec2/scripts/backup.sh from
 # cron, dumps the compose Postgres, and uploads slice-YYYY-MM-DD.dump here. All
-# public access is blocked. Objects stay in the default storage class for 30
-# days, move to GLACIER at day 30, and expire at day 365. The bucket name
+# public access is blocked. Each dump is kept for 30 days in the default
+# storage class and is then deleted. There is no GLACIER step. The bucket name
 # carries no secret (project name plus account id, same scheme as the config
 # bucket).
 # ---------------------------------------------------------------------------
@@ -342,24 +342,25 @@ resource "aws_s3_bucket_public_access_block" "backups" {
   restrict_public_buckets = true
 }
 
-# Keep dumps as they are for 30 days, then move them to GLACIER, then expire
-# them at day 365. The empty filter applies the rule to every object.
+# Keep dumps for 30 days, then delete them. No GLACIER step. The empty filter
+# applies the rule to every object. Versioning is off for this bucket; if it is
+# ever turned on, an old version of a dump is deleted one day after it stops
+# being the current one, so it cannot outlive the rule.
 resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   bucket = aws_s3_bucket.backups.id
 
   rule {
-    id     = "glacier-at-30-days-expire-at-365"
+    id     = "expire-at-30-days"
     status = "Enabled"
 
     filter {}
 
-    transition {
-      days          = 30
-      storage_class = "GLACIER"
+    expiration {
+      days = 30
     }
 
-    expiration {
-      days = 365
+    noncurrent_version_expiration {
+      noncurrent_days = 1
     }
   }
 }
@@ -410,9 +411,9 @@ resource "aws_s3_bucket_versioning" "judge_weights" {
 }
 
 # No lifecycle rule here, on purpose. These are model weights, not nightly
-# dumps. They must never expire and must never move to Glacier the way the
-# backups bucket does. The box has to be able to read them at any moment, so
-# they stay in the Standard storage class forever until someone deletes them by
+# dumps. They are never expired, unlike the backup buckets, which delete dumps
+# after 30 days. The box has to be able to read them at any moment, so they
+# stay in the Standard storage class forever until someone deletes them by
 # hand.
 
 # The box only reads these weights (GetObject on the objects, ListBucket on the
@@ -446,8 +447,9 @@ resource "aws_iam_role_policy" "judge_weights" {
 # so a plan can never delete it. It holds the LoRA judge model (judge-models/),
 # training data (training-data/), site staging files (site-staging/), and old
 # nightly dumps under the slice- prefix that age out. Only the slice- dumps are
-# touched by the lifecycle rule below: they move to GLACIER at day 30 and expire
-# at day 365. The other three prefixes never match that rule and are kept.
+# touched by the lifecycle rule below: they are kept for 30 days and are then
+# deleted, with no GLACIER step. The other three prefixes never match that rule
+# and are kept.
 #
 # The instance role gets read/write on objects in this one bucket plus list on
 # the bucket itself, nothing broader.
@@ -470,25 +472,27 @@ resource "aws_s3_bucket_public_access_block" "db_backups" {
 
 # Only objects whose key starts with "slice-" (the old nightly dumps) match.
 # judge-models/, training-data/ and site-staging/ do not start with that prefix
-# and are left alone.
+# and are left alone. A matching dump is kept for 30 days and is then deleted.
+# No GLACIER step. If versioning is ever on for this bucket, an old version of
+# a dump is deleted one day after it stops being the current one, so it cannot
+# outlive the rule.
 resource "aws_s3_bucket_lifecycle_configuration" "db_backups" {
   bucket = aws_s3_bucket.db_backups.id
 
   rule {
-    id     = "slice-dumps-glacier-at-30-days-expire-at-365"
+    id     = "slice-dumps-expire-at-30-days"
     status = "Enabled"
 
     filter {
       prefix = "slice-"
     }
 
-    transition {
-      days          = 30
-      storage_class = "GLACIER"
+    expiration {
+      days = 30
     }
 
-    expiration {
-      days = 365
+    noncurrent_version_expiration {
+      noncurrent_days = 1
     }
   }
 }
