@@ -31,7 +31,11 @@ nothing, or sends the fixed line where the spec says so):
    closed, unlike the agent loop). The rail sees the remembered turns of the thread
    (phase 27, loaded just before it) so a follow-up like "the cheaper option you
    mentioned" is read for what it refers to, but the new question is still judged by
-   its own subject. No turns, or Redis down: the rail prompt is exactly what it was.
+   its own subject. No turns, or Redis down: the rail prompt is exactly what it was,
+   unless the subject is one of slice's own alert subject lines. Then one seed turn
+   naming that alert stands in (for the rail, the answer prompt and the output rail), so
+   a short first reply like "why?" is read as a question about the alert. The seed is
+   never stored.
 7. **Context**: for ``own_data``, a read-only plain-text summary of this account's
    own data. For ``general`` (phase 27), only what the scanner already knows about a
    connected AWS account (the latest findings and the cost figures), and nothing at all
@@ -87,7 +91,14 @@ from typing import Awaitable, Callable
 import httpx
 
 from app import config
-from app.alerts.channels import FOOTER_AI_SETUP, FOOTER_GENERAL, DeliveryResult, ResendEmailChannel, format_clock
+from app.alerts.channels import (
+    FOOTER_AI_SETUP,
+    FOOTER_GENERAL,
+    DeliveryResult,
+    ResendEmailChannel,
+    format_clock,
+    known_alert_subject,
+)
 from app.email_assistant.context import aws_connected, build_context, build_general_context
 from app.guardrails import (
     EMAIL_GENERAL_MODE,
@@ -178,6 +189,13 @@ _THREAD_ALIAS_PREFIX = "slice:email_thread_alias"
 THREAD_TTL_SECONDS = 60 * 60 * 24 * 7  # seven days
 THREAD_MAX_TURNS = 3
 THREAD_TURN_CHARS = 600
+
+# The seed turn of a first reply: slice keeps only the new text of a mail, so a short
+# first reply like "why?" has nothing to refer to. When the thread has no stored turns
+# and the subject is one of slice's own alert subject lines, the rails and the answer
+# prompt get this one turn naming the alert. It is never stored.
+SEED_QUESTION = "(nothing yet, this thread starts with an alert email from slice)"
+SEED_ANSWER = "Alert email from slice. Subject: {subject}"
 
 # The rules every reply follows, whichever bucket it is in. Shared word for word between
 # the two system prompts below so the two replies read the same.
@@ -735,6 +753,11 @@ async def remember_turn(redis, account_id: int, key: str | None, question: str, 
     return len(turns)
 
 
+def seed_turns(subject: str) -> list[dict]:
+    """The one seed turn for a first reply to the alert with this subject line."""
+    return [{"q": SEED_QUESTION, "a": SEED_ANSWER.format(subject=subject)}]
+
+
 def thread_section(turns) -> str:
     """The "earlier turns" block of a user prompt, oldest first; "" when there are none.
     The same layout the topic rail sees (``format_thread_turns``)."""
@@ -1003,15 +1026,21 @@ class EmailAssistant:
         root = candidates[0] if candidates else None
         key, via = await resolve_thread(self.redis, account_id, candidates, root)
         turns = await load_thread(self.redis, account_id, key)
+        # A first reply to one of slice's own alerts: one seed turn naming the alert stands
+        # in for the missing turns, so "why?" is read as a question about that alert. Only
+        # a subject that is wholly one of our own lines seeds, and the seed is never stored.
+        subject = None if turns else known_alert_subject(event.subject)
+        context_turns = seed_turns(subject) if subject else turns
         self._log(
             "thread_load", event, account_id, None,
             turns=len(turns), keyed=key is not None, via=via, ids=len(candidates), source=ids.source,
+            seeded=subject is not None,
         )
 
         # i. Input rail (the topic rail), now a three-way sort, with the earlier turns so
         # a follow-up is read in context. No engine, an error, a block, or an answer that
         # is not a known label all fail closed.
-        bucket = await self._classify(question, turns, event, account_id)
+        bucket = await self._classify(question, context_turns, event, account_id)
         if bucket not in (LABEL_OWN_DATA, LABEL_GENERAL):
             await self._send(event, account_id, FIXED_LINE, VERDICT_BLOCKED_INPUT)
             raise _Stop(VERDICT_BLOCKED_INPUT)
@@ -1035,7 +1064,7 @@ class EmailAssistant:
         if bucket == LABEL_OWN_DATA:
             context = await build_context(self.db, self.redis, account)
             self._log("context", event, account_id, None, chars=len(context))
-            system, user, model = SYSTEM_PROMPT, user_prompt(context, question, turns), config.EMAIL_ASSISTANT_MODEL
+            system, user, model = SYSTEM_PROMPT, user_prompt(context, question, context_turns), config.EMAIL_ASSISTANT_MODEL
             verdict = VERDICT_ANSWERED_OWN
         else:
             aws_context = await build_general_context(self.db, account)
@@ -1043,7 +1072,7 @@ class EmailAssistant:
             self._log("context", event, account_id, None, chars=len(aws_context or ""), aws_connected=tailored)
             system, user, model = (
                 GENERAL_SYSTEM_PROMPT,
-                general_user_prompt(question, turns, aws_context),
+                general_user_prompt(question, context_turns, aws_context),
                 config.EMAIL_ASSISTANT_GENERAL_MODEL,
             )
             verdict = VERDICT_ANSWERED_GENERAL
@@ -1059,7 +1088,7 @@ class EmailAssistant:
 
         # l. Output rail, the one for this bucket (the general-advice reply has its own
         # prompt; the own-data prompt would block it as off topic). Same fail-closed rule.
-        if not await self._rail_passes("output", answer, event, account_id, bucket=bucket, turns=turns):
+        if not await self._rail_passes("output", answer, event, account_id, bucket=bucket, turns=context_turns):
             await self._send(event, account_id, FIXED_LINE, VERDICT_BLOCKED_OUTPUT)
             raise _Stop(VERDICT_BLOCKED_OUTPUT)
 

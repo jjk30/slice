@@ -550,6 +550,9 @@ LOCKOUT_PROVIDER_LABELS = {
     "nim": "NVIDIA NIM",
 }
 
+# The name used when the detail names no provider slice knows.
+LOCKOUT_PROVIDER_FALLBACK = "AI provider"
+
 LOCKOUT_SUBJECT = "slice: your {provider} calls are being rejected"
 LOCKOUT_BODY = """\
 Your {provider} calls through slice are coming back with a {status} error.
@@ -566,7 +569,7 @@ Sent {time}"""
 def _lockout_provider(alert: Alert) -> str:
     """The provider's display name from the detail, a safe generic when it is unknown."""
     provider = (alert.detail or {}).get("provider")
-    return LOCKOUT_PROVIDER_LABELS.get(provider, "AI provider")
+    return LOCKOUT_PROVIDER_LABELS.get(provider, LOCKOUT_PROVIDER_FALLBACK)
 
 
 def _lockout_status(alert: Alert) -> str:
@@ -592,6 +595,46 @@ def subject_for(alert: Alert) -> str:
         return LOCKOUT_SUBJECT.format(**_lockout_fields(alert))
     template = BLOCK_SUBJECT if alert.kind == KIND_BLOCK else WARN_SUBJECT
     return template.format(**_fields(alert))
+
+
+# --- Recognising our own subject lines ----------------------------------------
+# The reply assistant uses this to tell which alert a first reply answers. The patterns
+# are built from the subject templates above, so a change to the wording changes the
+# match with it. Only a whole subject matches: a real subject with any words added
+# before or after it is not ours.
+
+_FIELD = re.compile(r"\{(\w+)\}")
+_REPLY_PREFIXES = re.compile(r"^(?:\s*(?:re|fwd|fw):)+\s*", re.IGNORECASE)
+
+
+def _subject_pattern(template: str, **fields: str) -> re.Pattern:
+    """The regex for one subject template: its text taken literally, each ``{field}``
+    swapped for the pattern given for it."""
+    parts = _FIELD.split(template)
+    return re.compile("".join(fields[part] if index % 2 else re.escape(part) for index, part in enumerate(parts)))
+
+
+_KNOWN_SUBJECTS = (
+    _subject_pattern(WARN_SUBJECT, percent=r"[0-9]{1,3}"),
+    _subject_pattern(BLOCK_SUBJECT),
+    _subject_pattern(SCAN_SUBJECT, count=r"[0-9]+", plural=r"s?"),
+    _subject_pattern(
+        LOCKOUT_SUBJECT,
+        provider="(?:" + "|".join(re.escape(label) for label in (*LOCKOUT_PROVIDER_LABELS.values(), LOCKOUT_PROVIDER_FALLBACK)) + ")",
+    ),
+)
+
+
+def known_alert_subject(raw) -> str | None:
+    """The subject without its "Re:", "Fwd:" and "Fw:" prefixes (any case, repeated) and
+    outer spaces, when all of it is one of slice's own alert subject lines. None for
+    anything else, a real subject with extra words before or after it included."""
+    if not isinstance(raw, str):
+        return None
+    subject = _REPLY_PREFIXES.sub("", raw.strip()).strip()
+    if any(pattern.fullmatch(subject) for pattern in _KNOWN_SUBJECTS):
+        return subject
+    return None
 
 
 def body_for(alert: Alert) -> str:
